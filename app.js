@@ -245,6 +245,9 @@
     if (!res.ok) throw new Error("Error HTTP " + res.status);
     const json = await res.json();
     if (!json.ok) throw new Error(json.error || "Error al conectar");
+    if (!json.data || !json.data.config || !json.data.config.persona_a) {
+      throw new Error("Esta URL pertenece a otra app, no a Nuestro Espacio. Pega la URL correcta de Nuestro Espacio y su PIN.");
+    }
     return json.data;
   }
 
@@ -311,7 +314,8 @@
       renderAll();
     } catch (err) {
       setSync("error", err.message);
-      if (String(err.message).toLowerCase().includes("pin")) showSetup(err.message);
+      const msg = String(err.message || "").toLowerCase();
+      if (msg.includes("pin") || msg.includes("otra app")) showSetup(err.message);
     }
   }
 
@@ -1485,8 +1489,16 @@
     wireEvents();
 
     const params = new URLSearchParams(window.location.search);
-    const apiParam = params.get("api");
+    const apiParam = (params.get("api") || "").trim();
+    const savedCfg = getConfig();
+    let forceSetup = false;
+
     if (apiParam && apiParam.startsWith("https://script.google.com/")) {
+      if (apiParam !== savedCfg.url) {
+        localStorage.setItem(STORAGE_URL, apiParam);
+        localStorage.removeItem(STORAGE_PIN);
+        forceSetup = true;
+      }
       document.getElementById("cfg-url").value = apiParam;
       if (window.history && window.history.replaceState) {
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -1494,11 +1506,12 @@
     }
 
     const cfg = getConfig();
-    if (cfg.url && cfg.pin) {
+    if (!forceSetup && cfg.url && cfg.pin) {
       showApp();
       loadData();
     } else {
       showSetup("");
+      if (cfg.url) document.getElementById("cfg-url").value = cfg.url;
     }
   })();
 })();
