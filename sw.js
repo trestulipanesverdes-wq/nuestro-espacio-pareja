@@ -1,10 +1,11 @@
-const CACHE_NAME = "pareja-pwa-v7";
+const CACHE_NAME = "pareja-pwa-v8";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=7",
-  "./feelings-wheel.js?v=7",
-  "./app.js?v=7",
+  "./styles.css?v=8",
+  "./feelings-wheel.js?v=8",
+  "./books_data.js?v=8",
+  "./app.js?v=8",
   "./manifest.json?v=5",
   "./icons/icon-v3-192.png",
   "./icons/icon-v3-512.png"

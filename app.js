@@ -88,6 +88,8 @@
   let cardFilter = "all";
   let cardIdx = 0;
   let dateDurFilter = "all";
+  let bookFilter = "all";
+  let openBookId = null;
   let deferredInstallPrompt = null;
   let swRegRef = null;
 
@@ -837,42 +839,215 @@
       ).join("");
     }
 
-    // Books
+    // Interactive 15-Book Library
+    renderBooksLibrary();
+
+    // Guides (always include Guide 13 Compendio PDF without duplicating)
+    const gBox = document.getElementById("guides-list");
+    const compPdfUrl = window.COMPENDIO_PDF_URL || "https://drive.google.com/file/d/11S2vbl_gizjxenXopnrpCWLx1d7DbkWP/view?usp=drivesdk";
+    const rawGuides = (appData.meta && appData.meta.guides) || [];
+    const hasCompendio = rawGuides.some((g) => String(g.url || "").includes("11S2vbl_gizjxenXopnrpCWLx1d7DbkWP"));
+    const guides = hasCompendio
+      ? rawGuides
+      : [{ title: "📕 13 · Compendio Amplio y Ejercicios de los 15 Libros (PDF · 17 págs.)", url: compPdfUrl, featured: true }].concat(rawGuides);
+
+    gBox.innerHTML = guides.map((g) =>
+      '<a class="guide-link' + (g.featured ? ' featured' : '') + '" href="' + esc(g.url) + '" target="_blank" rel="noopener"><span>' + esc(g.title) + '</span><span>↗</span></a>'
+    ).join("");
+  }
+
+  function findSheetBookMatch(bk) {
+    const list = (appData && appData.books) || [];
+    const needle = String(bk.sheetMatch || bk.title || "").toLowerCase();
+    return list.find((s) => String(s.title || "").toLowerCase().includes(needle)) || null;
+  }
+
+  function getBookStatus(bk) {
+    const matched = findSheetBookMatch(bk);
+    if (matched && matched.status) return matched.status;
+    const ex = ((appData && appData.extras) || []).find((x) => x.category === "LibroEstado" && x.detail === bk.id);
+    return (ex && ex.value) || "Por empezar";
+  }
+
+  function getBookExerciseData(bookId) {
+    const ex = ((appData && appData.extras) || []).find((x) => x.category === "LibroEj" && x.detail === bookId);
+    if (!ex || !ex.value) return null;
+    try {
+      const parsed = JSON.parse(ex.value);
+      return parsed && typeof parsed === "object" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function renderBooksLibrary() {
     const bBox = document.getElementById("books-list");
-    bBox.innerHTML = "";
+    const fBar = document.getElementById("books-filter-bar");
+    const progBadge = document.getElementById("books-progress-badge");
+    if (!bBox) return;
+
+    const catalog = window.COMPENDIO_BOOKS || [];
+    const filters = window.COMPENDIO_FILTERS || [];
     const cycleStatus = { "Por empezar": "Leyendo", "Leyendo": "Leído ✓", "Leído ✓": "Por empezar" };
-    (appData.books || []).forEach((bk) => {
-      const row = document.createElement("div");
-      row.className = "item-row";
-      row.innerHTML =
-        '<div style="flex:1;">' +
-          '<div style="font-size:11px;font-weight:800;color:var(--muted);">' + esc(bk.priority) + ' · ' + esc(bk.focus) + '</div>' +
-          '<div style="font-size:13.5px;font-weight:800;">' + esc(bk.title) + '</div>' +
-          '<div style="font-size:11.5px;color:var(--muted);">' + esc(bk.author) + '</div>' +
+
+    // Progress summary across all 15 books
+    let doneExCount = 0;
+    let readCount = 0;
+    catalog.forEach((bk) => {
+      const exData = getBookExerciseData(bk.id);
+      const hasContent = exData && exData.fields && Object.values(exData.fields).some((v) => String(v || "").trim().length > 0);
+      if (hasContent) doneExCount++;
+      if (getBookStatus(bk) === "Leído ✓") readCount++;
+    });
+    if (progBadge) {
+      progBadge.textContent = doneExCount + "/" + catalog.length + " ejercicios · " + readCount + " leídos";
+    }
+
+    // Situation filter pills
+    if (fBar) {
+      fBar.innerHTML = "";
+      filters.forEach((f) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sub-pill" + (bookFilter === f.id ? " active" : "");
+        btn.textContent = f.label;
+        btn.onclick = () => {
+          bookFilter = f.id;
+          renderBooksLibrary();
+        };
+        fBar.appendChild(btn);
+      });
+    }
+
+    // Filtered cards
+    const visible = bookFilter === "all"
+      ? catalog
+      : catalog.filter((bk) => (bk.tags || []).includes(bookFilter));
+
+    bBox.innerHTML = "";
+    visible.forEach((bk) => {
+      const status = getBookStatus(bk);
+      const exData = getBookExerciseData(bk.id);
+      const savedFields = (exData && exData.fields) || {};
+      const hasSaved = Object.values(savedFields).some((v) => String(v || "").trim().length > 0);
+      const isOpen = openBookId === bk.id;
+
+      const card = document.createElement("div");
+      card.className = "book-card" + (isOpen ? " open" : "");
+
+      const stClass = status === "Leído ✓" ? " st-done" : status === "Leyendo" ? " st-reading" : "";
+
+      const head = document.createElement("div");
+      head.className = "book-head";
+      head.innerHTML =
+        '<div class="book-head-main">' +
+          '<div class="book-meta-row">' +
+            '<span class="book-num-pill">Libro ' + esc(bk.num) + '</span>' +
+            '<span class="book-block-txt">' + esc(bk.block) + '</span>' +
+            (hasSaved ? '<span class="book-saved-pill">✓ Ejercicio guardado</span>' : '') +
+          '</div>' +
+          '<div class="book-title">' + esc(bk.title) + '</div>' +
+          '<div class="book-author">' + esc(bk.author) + ' · ' + esc(bk.focus) + '</div>' +
+          '<span class="book-toggle-hint">' + (isOpen ? '▲ Ocultar ficha y ejercicio' : '▼ Ver resumen y ejercicio práctico') + '</span>' +
         '</div>' +
-        '<button type="button" class="btn-soft">' + esc(bk.status) + '</button>';
-      row.querySelector("button").onclick = async () => {
-        const nextSt = cycleStatus[bk.status] || "Leyendo";
+        '<div class="book-head-actions">' +
+          '<button type="button" class="btn-soft book-status-btn' + stClass + '" title="Cambiar estado de lectura">' + esc(status) + '</button>' +
+        '</div>';
+
+      head.onclick = (ev) => {
+        if (ev.target && ev.target.closest(".book-status-btn")) return;
+        openBookId = isOpen ? null : bk.id;
+        renderBooksLibrary();
+      };
+
+      const stBtn = head.querySelector(".book-status-btn");
+      stBtn.onclick = async (ev) => {
+        ev.stopPropagation();
+        const nextSt = cycleStatus[status] || "Leyendo";
+        const matched = findSheetBookMatch(bk);
         setSync("saving", "Actualizando libro...");
         try {
-          appData = await apiPost({ action: "updateBook", row: bk.row, status: nextSt });
+          if (matched && matched.row) {
+            appData = await apiPost({ action: "updateBook", row: matched.row, status: nextSt });
+          } else {
+            appData = await apiPost({ action: "saveExtra", date: "config", category: "LibroEstado", detail: bk.id, value: nextSt });
+          }
           setSync("", "Sincronizado");
-          renderAll();
-        } catch (err) { setSync("error", err.message); }
+          renderBooksLibrary();
+        } catch (err) {
+          setSync("error", err.message);
+        }
       };
-      bBox.appendChild(row);
-    });
 
-    // Guides
-    const gBox = document.getElementById("guides-list");
-    const guides = (appData.meta && appData.meta.guides) || [];
-    if (!guides.length) {
-      gBox.innerHTML = '<div class="muted-note">Conecta vuestro Drive para abrir aquí todas vuestras guías PDF a 1 toque.</div>';
-    } else {
-      gBox.innerHTML = guides.map((g) =>
-        '<a class="guide-link" href="' + esc(g.url) + '" target="_blank" rel="noopener"><span>' + esc(g.title) + '</span><span>↗</span></a>'
-      ).join("");
-    }
+      card.appendChild(head);
+
+      if (isOpen) {
+        const body = document.createElement("div");
+        body.className = "book-body";
+
+        const keysHtml = (bk.keys || []).map((k) => '<li>' + esc(k) + '</li>').join("");
+        const fieldsHtml = (bk.fields || []).map((fld) =>
+          '<div class="field">' +
+            '<label for="bk-' + esc(bk.id) + '-' + esc(fld.id) + '">' + esc(fld.label) + '</label>' +
+            '<textarea id="bk-' + esc(bk.id) + '-' + esc(fld.id) + '" data-bk-field="' + esc(fld.id) + '" rows="2" placeholder="' + esc(fld.placeholder || "") + '">' + esc(savedFields[fld.id] || "") + '</textarea>' +
+          '</div>'
+        ).join("");
+
+        const savedMetaHtml = (hasSaved && exData && exData.updated)
+          ? '<span class="book-ex-meta">Guardado el ' + esc(exData.updated) + (exData.by ? ' · ' + esc(exData.by) : '') + '</span>'
+          : '';
+
+        body.innerHTML =
+          '<p class="book-idea"><strong>Idea central:</strong> ' + esc(bk.idea) + '</p>' +
+          '<div class="book-keys-box">' +
+            '<strong>🔑 Herramientas y claves prácticas</strong>' +
+            '<ul>' + keysHtml + '</ul>' +
+          '</div>' +
+          '<div class="book-rule"><strong>💜 Regla de oro:</strong> ' + esc(bk.rule) + '</div>' +
+          '<form class="book-exercise">' +
+            '<div class="book-ex-head">' +
+              '<strong>✍️ ' + esc(bk.exerciseTitle) + '</strong>' +
+              savedMetaHtml +
+            '</div>' +
+            '<p class="book-ex-intro">' + esc(bk.exerciseIntro) + '</p>' +
+            fieldsHtml +
+            '<button type="submit" class="btn-primary">💾 Guardar ejercicio en Drive</button>' +
+          '</form>';
+
+        const exForm = body.querySelector("form.book-exercise");
+        exForm.onsubmit = async (ev) => {
+          ev.preventDefault();
+          const collected = {};
+          exForm.querySelectorAll("textarea[data-bk-field]").forEach((ta) => {
+            collected[ta.dataset.bkField] = ta.value.trim();
+          });
+          const payload = {
+            updated: todayKey(),
+            by: currentName(),
+            fields: collected
+          };
+          setSync("saving", "Guardando ejercicio...");
+          try {
+            appData = await apiPost({
+              action: "saveExtra",
+              date: "config",
+              category: "LibroEj",
+              detail: bk.id,
+              value: JSON.stringify(payload)
+            });
+            setSync("", "Sincronizado");
+            showToast("📖 Ejercicio del Libro " + bk.num + " guardado en Drive");
+            renderBooksLibrary();
+          } catch (err) {
+            setSync("error", err.message);
+          }
+        };
+
+        card.appendChild(body);
+      }
+
+      bBox.appendChild(card);
+    });
   }
 
   function renderTreguaContent() {

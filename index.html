@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.json?v=5" />
   <link rel="icon" type="image/png" href="./icons/icon-v3-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-v3-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
 
@@ -590,9 +590,24 @@
           <div id="meetings-history" class="stack-list" style="margin-top:14px;"></div>
         </div>
 
-        <!-- Reading Club -->
+        <!-- Interactive 15-Book Library + Compendium PDF -->
         <div class="card">
-          <div class="card-kicker"><span>📖 Club de Lectura en Pareja</span></div>
+          <div class="card-kicker">
+            <span>📖 Biblioteca Interactiva · 15 Libros de Pareja</span>
+            <span class="badge badge-soft" id="books-progress-badge">0/15 ejercicios</span>
+          </div>
+          <p class="muted-note" style="margin-bottom:10px;">
+            Toca cualquier libro para ver su <strong>resumen claro</strong>, la <strong>herramienta clave</strong> y rellenar su <strong>ejercicio práctico</strong> (se guarda sincronizado en vuestro Drive).
+          </p>
+          <a id="compendio-pdf-banner" class="book-pdf-banner" href="https://drive.google.com/file/d/11S2vbl_gizjxenXopnrpCWLx1d7DbkWP/view?usp=drivesdk" target="_blank" rel="noopener">
+            <div class="bpb-ico">📕</div>
+            <div class="bpb-txt">
+              <strong>Compendio Amplio de los 15 Libros (PDF · 17 págs.)</strong>
+              <span>Ábrelo completo en Google Drive para leer con calma o imprimir</span>
+            </div>
+            <span class="bpb-arrow">↗</span>
+          </a>
+          <div id="books-filter-bar" class="sub-pill-bar" style="margin-top:12px;"></div>
           <div id="books-list" class="stack-list"></div>
         </div>
 
@@ -773,7 +788,8 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="./feelings-wheel.js?v=7"></script>
-  <script src="./app.js?v=7"></script>
+  <script src="./feelings-wheel.js?v=8"></script>
+  <script src="./books_data.js?v=8"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>
