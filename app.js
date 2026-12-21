@@ -344,6 +344,8 @@
     document.getElementById("setup-view").classList.remove("hidden");
     document.getElementById("app-view").classList.add("hidden");
     document.getElementById("bottom-nav").classList.add("hidden");
+    const fab = document.getElementById("fab-tregua");
+    if (fab) fab.classList.add("hidden");
     const cfg = getConfig();
     if (cfg.url) document.getElementById("cfg-url").value = cfg.url;
     const errBox = document.getElementById("setup-err");
@@ -355,6 +357,8 @@
     document.getElementById("setup-view").classList.add("hidden");
     document.getElementById("app-view").classList.remove("hidden");
     document.getElementById("bottom-nav").classList.remove("hidden");
+    const fab = document.getElementById("fab-tregua");
+    if (fab) fab.classList.remove("hidden");
   }
 
   function switchTab(tab) {
@@ -393,6 +397,8 @@
 
     document.getElementById("top-safe-word").textContent = n.safeWord;
     document.getElementById("hero-safe-word").textContent = n.safeWord;
+    const fabSw = document.getElementById("fab-safe-word");
+    if (fabSw) fabSw.textContent = n.safeWord;
     document.getElementById("tr-safe-word").textContent = n.safeWord;
     document.getElementById("pulse-who-badge").textContent = "Escribiendo como " + currentName();
     document.getElementById("grat-from-to").textContent = "De " + currentName() + " para " + partnerName();
@@ -1412,21 +1418,27 @@
     };
 
     // Tregua Modal
-    ["btn-top-tregua", "sb-tregua", "btn-hero-tregua"].forEach((id) => {
-      document.getElementById(id).onclick = () => {
+    ["btn-top-tregua", "sb-tregua", "btn-hero-tregua", "fab-tregua"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.onclick = () => {
         renderTreguaContent();
         document.getElementById("tregua-modal").classList.remove("hidden");
+        const fab = document.getElementById("fab-tregua");
+        if (fab) fab.classList.add("hidden");
       };
     });
-    document.getElementById("btn-close-tregua").onclick = () => {
+    const closeTreguaModal = () => {
       stopTreguaTimer();
       document.getElementById("tregua-modal").classList.add("hidden");
-    };
-    document.getElementById("tregua-modal").onclick = (e) => {
-      if (e.target.id === "tregua-modal") {
-        stopTreguaTimer();
-        document.getElementById("tregua-modal").classList.add("hidden");
+      const fab = document.getElementById("fab-tregua");
+      if (fab && !document.getElementById("app-view").classList.contains("hidden")) {
+        fab.classList.remove("hidden");
       }
+    };
+    document.getElementById("btn-close-tregua").onclick = closeTreguaModal;
+    document.getElementById("tregua-modal").onclick = (e) => {
+      if (e.target.id === "tregua-modal") closeTreguaModal();
     };
     document.getElementById("btn-tt-m10").onclick = () => adjustTreguaMins(-10);
     document.getElementById("btn-tt-p10").onclick = () => adjustTreguaMins(10);
