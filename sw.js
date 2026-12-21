@@ -1,12 +1,12 @@
-const CACHE_NAME = "pareja-pwa-v1";
+const CACHE_NAME = "pareja-pwa-v2";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./styles.css?v=1",
   "./app.js?v=1",
   "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-v2-192.png",
+  "./icons/icon-v2-512.png"
 ];
 
 self.addEventListener("install", (event) => {
