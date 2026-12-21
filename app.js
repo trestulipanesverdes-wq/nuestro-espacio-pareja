@@ -1,0 +1,1243 @@
+// =========================================================================
+// NUESTRO ESPACIO · PAREJA Y VÍNCULO — PWA Client (Zero personal data)
+// =========================================================================
+
+(function () {
+  "use strict";
+
+  const STORAGE_URL = "pareja_api_url";
+  const STORAGE_PIN = "pareja_api_pin";
+  const STORAGE_WHO = "pareja_who_role";
+  const STORAGE_MODE = "pareja_night_mode";
+
+  const OXYTOCIN_RITUALS = [
+    "🤗 Abrazo de 20 s",
+    "🚪 Regla 2 min al llegar",
+    "💋 Beso de 6 s",
+    "😂 Risa compartida",
+    "☕ 15 min sin consejos",
+    "💛 Gesto de cariño"
+  ];
+
+  const LOVE_CARDS = [
+    { blk: "A", q: "¿Qué ha sido lo más cansado o estresante de tu semana fuera de nosotros?" },
+    { blk: "A", q: "¿Qué pequeña cosa te ha hecho sonreír o sentir alivio estos últimos días?" },
+    { blk: "A", q: "Si mañana tuvieras 3 horas totalmente libres y sin obligaciones, ¿qué harías?" },
+    { blk: "A", q: "¿Qué música, película o lugar te transmite paz instantánea últimamente?" },
+    { blk: "A", q: "¿Qué es algo de tu trabajo o día a día que sientes que poca gente entiende?" },
+    { blk: "A", q: "¿En qué momento del día te sientes con más energía y en cuál más agotado/a?" },
+    { blk: "A", q: "¿Qué comida o plan sencillo te apetecería disfrutar esta semana?" },
+    { blk: "A", q: "¿Qué te preocupa un poco ahora mismo sobre tu salud, descanso o ánimo?" },
+    { blk: "A", q: "¿Qué cualidad tuya te gustaría volver a cuidar más este año?" },
+    { blk: "A", q: "¿Qué pequeño gesto mío te hace sentir que te tengo presente?" },
+    { blk: "B", q: "¿Cuál es uno de los recuerdos más bonitos que guardas de nosotros dos?" },
+    { blk: "B", q: "Cuando estás triste o agobiado/a, ¿prefieres un abrazo en silencio, que te escuche o espacio un rato?" },
+    { blk: "B", q: "¿Qué tema te cuesta más sacar conmigo por miedo a que discutamos?" },
+    { blk: "B", q: "¿En qué momento reciente te sentiste bien o a gusto a mi lado?" },
+    { blk: "B", q: "¿Qué es algo que admiras de mí, aunque últimamente se nos haya olvidado decirlo?" },
+    { blk: "B", q: "¿Qué miedo antiguo de tu historia personal crees que a veces se cuela en nuestras peleas?" },
+    { blk: "B", q: "¿Cómo sería un domingo ideal y tranquilo para ti dentro de 6 meses?" },
+    { blk: "B", q: "¿Qué lugar te haría ilusión conocer juntos en los próximos dos años?" },
+    { blk: "B", q: "¿Qué ritual pequeño (de 10 minutos) te gustaría que tuviéramos cada semana?" },
+    { blk: "B", q: "Si nuestra relación fuera un hogar, ¿qué tres palabras querrías que se respiraran al entrar?" }
+  ];
+
+  const MICRO_DATES = [
+    { id: "d1", dur: "10", text: "Café o infusión juntos sin móviles" },
+    { id: "d2", dur: "10", text: "Abrazo de 20 segundos al reencontrarse" },
+    { id: "d3", dur: "10", text: "Escuchar 2 canciones favoritas juntos" },
+    { id: "d4", dur: "10", text: "Masaje de hombros o manos de 5 min" },
+    { id: "d5", dur: "10", text: "Estiramiento suave juntos antes de dormir" },
+    { id: "d6", dur: "10", text: "Compartir 1 cosa buena del día" },
+    { id: "d7", dur: "10", text: "Salir a ver el atardecer o dar una vuelta" },
+    { id: "d8", dur: "10", text: "Hacer 1 pregunta del Mapa del Amor" },
+    { id: "d9", dur: "30", text: "Paseo de 30 min por un parque nuevo" },
+    { id: "d10", dur: "30", text: "Cocinar una receta fácil con música" },
+    { id: "d11", dur: "30", text: "Juego de mesa o cartas rápido (2 jugadores)" },
+    { id: "d12", dur: "30", text: "Ver 1 episodio de comedia ligera" },
+    { id: "d13", dur: "30", text: "Mirar fotos antiguas de buenos viajes" },
+    { id: "d14", dur: "30", text: "Leer 15 min un capítulo y comentar 1 idea" },
+    { id: "d15", dur: "30", text: "Tomar un helado o merienda improvisada" },
+    { id: "d16", dur: "30", text: "Diseñar una lista de música compartida" },
+    { id: "d17", dur: "120", text: "Desayuno especial fuera de casa" },
+    { id: "d18", dur: "120", text: "Excursión corta a la naturaleza" },
+    { id: "d19", dur: "120", text: "Cine o teatro + comentar la película" },
+    { id: "d20", dur: "120", text: "Visitar un mercadillo, librería o museo" },
+    { id: "d21", dur: "120", text: "Picnic sencillo al aire libre" },
+    { id: "d22", dur: "120", text: "Probar un taller o actividad nueva juntos" },
+    { id: "d23", dur: "120", text: "Escapada de medio día a un pueblo cercano" },
+    { id: "d24", dur: "120", text: "Tarde de spa casero / baño relajante" }
+  ];
+
+  let isDemo = false;
+  let appData = null;
+  let curRole = localStorage.getItem(STORAGE_WHO) || "A";
+  let selectedRituals = [];
+  let gratKind = "✨ Me gustó hoy";
+  let cardFilter = "all";
+  let cardIdx = 0;
+  let dateDurFilter = "all";
+  let deferredInstallPrompt = null;
+  let swRegRef = null;
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function getISOWeekNum() {
+    const d = new Date();
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return Math.ceil((((t - yearStart) / 86400000) + 1) / 7);
+  }
+
+  function names() {
+    const c = (appData && appData.config) || {};
+    return {
+      a: c.persona_a || "Persona A",
+      b: c.persona_b || "Persona B",
+      safeWord: c.palabra_seguridad || "PAUSA"
+    };
+  }
+
+  function currentName() {
+    const n = names();
+    return curRole === "B" ? n.b : n.a;
+  }
+
+  function partnerName() {
+    const n = names();
+    return curRole === "B" ? n.a : n.b;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add("hidden"), 2500);
+  }
+
+  function setSync(state, msg) {
+    const pill = document.getElementById("sync-pill");
+    pill.className = "sync-pill " + (state || "");
+    document.getElementById("sync-txt").textContent = msg;
+  }
+
+  function playGentleBell() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      [330, 528].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const t0 = ctx.currentTime + i * 0.25;
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.13, t0 + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0005, t0 + 1.8);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 1.85);
+      });
+    } catch {}
+  }
+
+  // =========================================================================
+  // Demo Dataset (Zero personal data — lets users preview before connecting)
+  // =========================================================================
+  function buildDemoData() {
+    return {
+      meta: { sheetUrl: "", guides: [] },
+      config: {
+        persona_a: "Persona A",
+        persona_b: "Persona B",
+        palabra_seguridad: "PAUSA",
+        tiempo_pausa: "25 – 30 minutos",
+        zona_previa: "Estas líneas rojas y la palabra de seguridad se aplican también en la zona previa, antes de que la conversación escale.",
+        frase_naranja: "Siento que se está poniendo tensa la conversación, bajemos un punto antes de entrar en bucle.",
+        linea_roja_a_1: "Tratar cada tema individualmente.",
+        linea_roja_a_2: "No presuponer ni leer la mente.",
+        linea_roja_a_3: "Evitar etiquetas o reproches globales.",
+        linea_roja_b_1: "No subir el tono ni la tensión vocal.",
+        linea_roja_b_2: "No interrumpir mientras el otro habla.",
+        linea_roja_b_3: "No justificar una mala conducta con la del otro.",
+        condicion_1: "Nuestro objetivo es resolver, no batallar; vamos a volver a juntarnos.",
+        condicion_2: "Usar los últimos 10 min para autocrítica y volver con propuestas.",
+        condicion_3: "Recordar que nos queremos y no somos enemigos.",
+        condicion_4: "Presunción de inocencia o desconocimiento de daño.",
+        condicion_5: "Revisar cómo estábamos cada uno aparte de lo ocurrido."
+      },
+      pulses: [
+        { date: todayKey(), who: "Persona A", clima: 8, seguridad: 8, ternura: 8, estres: 5, rituals: "🤗 Abrazo de 20 s", note: "Vista previa interactiva" }
+      ],
+      gratitudes: [
+        { date: todayKey(), from: "Equipo", to: "Ambos", kind: "✨ Me gustó hoy", text: "Conecta vuestro enlace de Google Drive en Ajustes para cargar vuestros acuerdos y guías privadas." }
+      ],
+      buzon: [],
+      agreements: [
+        {
+          row: 2, id: "AC-01", date: todayKey(), area: "Discusiones",
+          title: "Acuerdo de Tregua y Pausa Segura (ejemplo)",
+          planA: "Decir la palabra de seguridad y hacer pausa 20+10 min indicando hora exacta de vuelta.",
+          planB: "Aplicarlo también en zona naranja; si es tarde, fijar hora del día siguiente.",
+          offLimits: "No perseguir ni acusar al otro de huir.",
+          slipClause: "Si sube el tono, pedir pausa y disculpa breve sin escalar.",
+          confirmed: "Sí (ambos)", reviewDate: "+14 días", status: "Vigente"
+        }
+      ],
+      plan: [
+        { row: 2, week: "Semana 1", phase: "Fase 1: Tregua", guide: "Guía 01", exercise: "Firmar el Acuerdo de Tregua y pactar palabra de seguridad", habit: "Respetar toda pausa sin soltar última frase", status: "✓ Hecho", note: "" },
+        { row: 3, week: "Semana 2", phase: "Fase 1: Tregua", guide: "Guía 01", exercise: "Mapa de Nuestro Ciclo Negativo", habit: "Usar 1 frase de reparación rápida", status: "En curso", note: "" }
+      ],
+      meetings: [],
+      books: [
+        { row: 2, priority: "1 · Empezar ya", title: "Abrázame fuerte (Hold Me Tight)", author: "Dra. Sue Johnson", focus: "EFT · Apego", status: "Por empezar", note: "" },
+        { row: 3, priority: "1 · Empezar ya", title: "Siete reglas de oro para vivir en pareja", author: "Dr. John M. Gottman", focus: "Método Gottman", status: "Por empezar", note: "" }
+      ],
+      extras: []
+    };
+  }
+
+  // =========================================================================
+  // API Client
+  // =========================================================================
+  function getConfig() {
+    return {
+      url: (localStorage.getItem(STORAGE_URL) || "").trim(),
+      pin: (localStorage.getItem(STORAGE_PIN) || "").trim()
+    };
+  }
+
+  async function apiGet(customUrl, customPin) {
+    const cfg = getConfig();
+    const url = (customUrl || cfg.url).trim();
+    const pin = (customPin || cfg.pin).trim();
+    const ep = url + (url.includes("?") ? "&" : "?") + "action=get&pin=" + encodeURIComponent(pin) + "&_t=" + Date.now();
+    const res = await fetch(ep, { method: "GET", redirect: "follow" });
+    if (!res.ok) throw new Error("Error HTTP " + res.status);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || "Error al conectar");
+    return json.data;
+  }
+
+  async function apiPost(payload) {
+    if (isDemo) {
+      applyDemoMutation(payload);
+      return appData;
+    }
+    const cfg = getConfig();
+    const res = await fetch(cfg.url, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(Object.assign({}, payload, { pin: cfg.pin }))
+    });
+    if (!res.ok) throw new Error("Error HTTP " + res.status);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || "Error al guardar");
+    return json.data;
+  }
+
+  function applyDemoMutation(p) {
+    if (!appData) return;
+    if (p.action === "savePulse") {
+      appData.pulses.push(Object.assign({ date: todayKey() }, p));
+    } else if (p.action === "addGratitude") {
+      appData.gratitudes.unshift(Object.assign({ date: todayKey() }, p));
+    } else if (p.action === "addBuzon") {
+      appData.buzon.unshift({ row: appData.buzon.length + 2, id: "BZ-" + (appData.buzon.length + 1), date: todayKey(), who: p.who, kind: p.kind, text: p.text, status: "Pendiente" });
+    } else if (p.action === "updateBuzon") {
+      const it = appData.buzon.find((x) => x.row === p.row);
+      if (it) it.status = p.status;
+    } else if (p.action === "addAgreement") {
+      appData.agreements.push(Object.assign({ row: appData.agreements.length + 2, id: "AC-0" + (appData.agreements.length + 1), date: todayKey(), status: "Vigente" }, p));
+    } else if (p.action === "updateAgreement") {
+      const it = appData.agreements.find((x) => x.row === p.row);
+      if (it && p.status) it.status = p.status;
+    } else if (p.action === "updateWeekPlan") {
+      const it = appData.plan.find((x) => x.row === p.row);
+      if (it) { if (p.status) it.status = p.status; if (p.note !== undefined) it.note = p.note; }
+    } else if (p.action === "saveMeeting") {
+      appData.meetings.unshift(Object.assign({ date: todayKey() }, p));
+    } else if (p.action === "updateBook") {
+      const it = appData.books.find((x) => x.row === p.row);
+      if (it && p.status) it.status = p.status;
+    } else if (p.action === "saveExtra") {
+      const ex = appData.extras.find((x) => x.date === p.date && x.category === p.category && x.detail === p.detail);
+      if (ex) ex.value = p.value;
+      else appData.extras.push({ date: p.date, category: p.category, detail: p.detail, value: p.value });
+    }
+  }
+
+  async function loadData() {
+    if (isDemo) {
+      appData = buildDemoData();
+      setSync("", "Modo vista previa");
+      renderAll();
+      return;
+    }
+    setSync("saving", "Sincronizando Drive...");
+    try {
+      appData = await apiGet();
+      setSync("", "Sincronizado");
+      renderAll();
+    } catch (err) {
+      setSync("error", err.message);
+      if (String(err.message).toLowerCase().includes("pin")) showSetup(err.message);
+    }
+  }
+
+  // =========================================================================
+  // Night Mode & Navigation
+  // =========================================================================
+  function applyNightMode(mode) {
+    const isNight = mode === "night";
+    if (isNight) document.body.setAttribute("data-mode", "night");
+    else document.body.removeAttribute("data-mode");
+    localStorage.setItem(STORAGE_MODE, isNight ? "night" : "day");
+    const meta = document.getElementById("meta-theme-color");
+    if (meta) meta.setAttribute("content", isNight ? "#141817" : "#2E4A3E");
+    ["btn-night-toggle", "sb-night"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = isNight ? "☀️" : "🌙";
+    });
+    document.querySelectorAll(".mode-opt").forEach((el) => {
+      el.classList.toggle("active", el.dataset.mode === (isNight ? "night" : "day"));
+    });
+  }
+
+  function showSetup(errMsg) {
+    document.getElementById("setup-view").classList.remove("hidden");
+    document.getElementById("app-view").classList.add("hidden");
+    document.getElementById("bottom-nav").classList.add("hidden");
+    const cfg = getConfig();
+    if (cfg.url) document.getElementById("cfg-url").value = cfg.url;
+    const errBox = document.getElementById("setup-err");
+    if (errMsg) { errBox.textContent = errMsg; errBox.classList.remove("hidden"); }
+    else errBox.classList.add("hidden");
+  }
+
+  function showApp() {
+    document.getElementById("setup-view").classList.add("hidden");
+    document.getElementById("app-view").classList.remove("hidden");
+    document.getElementById("bottom-nav").classList.remove("hidden");
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll(".sb-btn[data-tab], .bnav-btn[data-tab]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.tab === tab);
+    });
+    document.querySelectorAll(".panel").forEach((p) => {
+      p.classList.toggle("active", p.id === "tab-" + tab);
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function setRole(role) {
+    curRole = role === "B" ? "B" : "A";
+    localStorage.setItem(STORAGE_WHO, curRole);
+    renderNames();
+  }
+
+  // =========================================================================
+  // Renderers
+  // =========================================================================
+  function renderNames() {
+    const n = names();
+    document.getElementById("who-btn-a").textContent = n.a;
+    document.getElementById("who-btn-b").textContent = n.b;
+    document.getElementById("who-btn-a").classList.toggle("active", curRole === "A");
+    document.getElementById("who-btn-b").classList.toggle("active", curRole === "B");
+
+    document.getElementById("top-safe-word").textContent = n.safeWord;
+    document.getElementById("hero-safe-word").textContent = n.safeWord;
+    document.getElementById("tr-safe-word").textContent = n.safeWord;
+    document.getElementById("pulse-who-badge").textContent = "Escribiendo como " + currentName();
+    document.getElementById("grat-from-to").textContent = "De " + currentName() + " para " + partnerName();
+
+    document.getElementById("lbl-lp-a-act").textContent = "2. Qué hace " + n.a + " en superficie";
+    document.getElementById("lbl-lp-a-feel").textContent = "3. Qué emoción tierna siente " + n.a + " debajo";
+    document.getElementById("lbl-lp-b-act").textContent = "4. Qué hace " + n.b + " en respuesta";
+    document.getElementById("lbl-lp-b-feel").textContent = "5. Qué emoción tierna siente " + n.b + " debajo";
+    document.getElementById("lbl-mt-ga").textContent = "💛 3 agradecimientos de " + n.a;
+    document.getElementById("lbl-mt-gb").textContent = "💛 3 agradecimientos de " + n.b;
+  }
+
+  function renderAll() {
+    if (!appData) return;
+    renderNames();
+    const sheetUrl = appData.meta && appData.meta.sheetUrl;
+    ["sheet-direct-link", "modal-sheet-link"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        if (sheetUrl) { el.href = sheetUrl; el.classList.remove("hidden"); }
+        else el.classList.add("hidden");
+      }
+    });
+
+    renderHoy();
+    renderGratitude();
+    renderBuzon();
+    renderAgreements();
+    renderPlan12();
+    renderLoveCard();
+    renderMicroDates();
+    renderLoopMap();
+    renderReunionAndGuides();
+    renderTreguaContent();
+  }
+
+  function renderHoy() {
+    const n = names();
+    try {
+      document.getElementById("hoy-date").textContent = new Intl.DateTimeFormat("es-ES", {
+        weekday: "long", day: "numeric", month: "long"
+      }).format(new Date()).toUpperCase();
+    } catch {}
+
+    // Turn 50/50 (even/odd ISO week)
+    const wk = getISOWeekNum();
+    const turnOwner = wk % 2 === 0 ? n.a : n.b;
+    document.getElementById("hoy-turn-badge").textContent = "⚖️ Turno: " + turnOwner;
+    document.getElementById("turn-who-txt").textContent = turnOwner + " propone el micro-plan agradable y recuerda la reunión";
+    document.getElementById("turn-week-num").textContent = "Sem. " + wk + (wk % 2 === 0 ? " (Par)" : " (Impar)");
+
+    // Latest keepsake gratitude
+    const grats = appData.gratitudes || [];
+    if (grats.length) {
+      const g = grats[0];
+      document.getElementById("keepsake-quote").textContent = "«" + g.text + "»";
+      document.getElementById("keepsake-meta").textContent = g.kind + " · De " + g.from + " · " + g.date;
+    }
+
+    // Oxytocin chips
+    const oxBox = document.getElementById("oxytocin-chips");
+    oxBox.innerHTML = "";
+    OXYTOCIN_RITUALS.forEach((r) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (selectedRituals.includes(r) ? " active" : "");
+      btn.textContent = r;
+      btn.onclick = () => {
+        if (selectedRituals.includes(r)) selectedRituals = selectedRituals.filter((x) => x !== r);
+        else selectedRituals.push(r);
+        renderHoy();
+      };
+      oxBox.appendChild(btn);
+    });
+
+    // Pulse SVG chart & recent list
+    const pulses = appData.pulses || [];
+    const avgBadge = document.getElementById("pulse-avg-badge");
+    const chartBox = document.getElementById("pulse-chart-svg");
+    const listBox = document.getElementById("pulse-recent-list");
+
+    if (!pulses.length) {
+      avgBadge.textContent = "Sin registros aún";
+      chartBox.innerHTML = '<div class="muted-note" style="text-align:center;padding:12px;">Cuando guardéis vuestros primeros pulsos diarios, aquí veréis vuestra curva de clima y seguridad.</div>';
+      listBox.innerHTML = "";
+      return;
+    }
+
+    const recent = pulses.slice(-10);
+    const avgClima = (recent.reduce((s, p) => s + (p.clima || 0), 0) / recent.length).toFixed(1).replace(".", ",");
+    avgBadge.textContent = "Clima medio: " + avgClima + " / 10";
+
+    const W = Math.max(300, recent.length * 46);
+    const H = 120;
+    const padX = 24, padY = 18;
+    const stepX = recent.length > 1 ? (W - padX * 2) / (recent.length - 1) : 0;
+    const yOf = (v) => H - padY - ((Math.max(1, Math.min(10, v)) - 1) / 9) * (H - padY * 2);
+
+    const ptsClima = recent.map((p, i) => (padX + i * stepX).toFixed(1) + "," + yOf(p.clima).toFixed(1)).join(" ");
+    const ptsSeg = recent.map((p, i) => (padX + i * stepX).toFixed(1) + "," + yOf(p.seguridad).toFixed(1)).join(" ");
+
+    let svg = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;max-height:135px;">';
+    [2, 5, 8, 10].forEach((v) => {
+      const y = yOf(v).toFixed(1);
+      svg += '<line x1="12" y1="' + y + '" x2="' + (W - 12) + '" y2="' + y + '" stroke="rgba(108,112,107,0.16)" stroke-dasharray="3,3"/>';
+    });
+    if (recent.length > 1) {
+      svg += '<polyline fill="none" stroke="#C86843" stroke-width="2.2" stroke-dasharray="4,3" points="' + ptsSeg + '"/>';
+      svg += '<polyline fill="none" stroke="#2E4A3E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + ptsClima + '"/>';
+    }
+    recent.forEach((p, i) => {
+      const x = (padX + i * stepX).toFixed(1);
+      svg += '<circle cx="' + x + '" cy="' + yOf(p.clima).toFixed(1) + '" r="4.5" fill="#2E4A3E" stroke="#FFF" stroke-width="1.5"/>';
+      svg += '<text x="' + x + '" y="' + (H - 3) + '" text-anchor="middle" font-size="9" fill="#6C706B">' + esc(String(p.date).slice(5)) + '</text>';
+    });
+    svg += '</svg>';
+    chartBox.innerHTML = svg;
+
+    listBox.innerHTML = recent.slice().reverse().slice(0, 5).map((p) =>
+      '<div class="pr-item">' +
+        '<div class="pr-head"><span>' + esc(p.who) + ' · ' + esc(p.date) + '</span><span>🤝 ' + p.clima + ' · 🛡️ ' + p.seguridad + ' · 💛 ' + p.ternura + ' · 🌪️ ' + p.estres + '</span></div>' +
+        (p.rituals ? '<div style="font-size:11.5px;color:var(--ok);">' + esc(p.rituals) + '</div>' : '') +
+        (p.note ? '<div style="margin-top:2px;">' + esc(p.note) + '</div>' : '') +
+      '</div>'
+    ).join("");
+  }
+
+  function renderGratitude() {
+    const grats = appData.gratitudes || [];
+    document.getElementById("grat-count-badge").textContent = grats.length + (grats.length === 1 ? " nota" : " notas");
+    const wall = document.getElementById("grat-wall");
+    if (!grats.length) {
+      wall.innerHTML = '<div class="muted-note">Dejad hoy vuestra primera nota bonita aquí arriba.</div>';
+      return;
+    }
+    wall.innerHTML = grats.map((g) =>
+      '<div class="grat-card">' +
+        '<div class="grat-top"><span class="badge badge-soft">' + esc(g.kind) + '</span><span class="grat-foot">' + esc(g.date) + '</span></div>' +
+        '<div class="grat-body">«' + esc(g.text) + '»</div>' +
+        '<div class="grat-foot">De ' + esc(g.from) + ' para ' + esc(g.to) + '</div>' +
+      '</div>'
+    ).join("");
+  }
+
+  function renderBuzon() {
+    const list = appData.buzon || [];
+    const pend = list.filter((x) => x.status !== "Tratado");
+    document.getElementById("buzon-cnt").textContent = pend.length + (pend.length === 1 ? " pendiente" : " pendientes");
+    const box = document.getElementById("buzon-list");
+    if (!list.length) {
+      box.innerHTML = '<div class="muted-note" style="text-align:center;">Buzón despejado ✨</div>';
+      return;
+    }
+    box.innerHTML = "";
+    list.forEach((it) => {
+      const isDone = it.status === "Tratado";
+      const row = document.createElement("div");
+      row.className = "item-row" + (isDone ? " done" : "");
+      row.innerHTML =
+        '<div style="flex:1;">' +
+          '<div style="font-size:11.5px;font-weight:800;color:var(--muted);">' + esc(it.who) + ' · ' + esc(it.date) + ' · ' + esc(it.kind) + '</div>' +
+          '<div style="font-size:13px;margin-top:2px;">' + esc(it.text) + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn-soft">' + (isDone ? "✓ Tratado" : "Marcar tratado") + '</button>';
+      row.querySelector("button").onclick = async () => {
+        setSync("saving", "Actualizando buzón...");
+        try {
+          appData = await apiPost({ action: "updateBuzon", row: it.row, status: isDone ? "Pendiente" : "Tratado" });
+          setSync("", "Sincronizado");
+          renderAll();
+        } catch (err) { setSync("error", err.message); }
+      };
+      box.appendChild(row);
+    });
+  }
+
+  function renderAgreements() {
+    const all = appData.agreements || [];
+    const active = all.filter((a) => a.status !== "Superado");
+    const won = all.filter((a) => a.status === "Superado");
+
+    const actBox = document.getElementById("agreements-active-list");
+    actBox.innerHTML = "";
+    if (!active.length) {
+      actBox.innerHTML = '<div class="card"><div class="muted-note">Aún no hay acuerdos activos.</div></div>';
+    } else {
+      active.forEach((a) => {
+        const card = document.createElement("div");
+        card.className = "ag-card";
+        card.innerHTML =
+          '<div class="row-between">' +
+            '<div><span class="badge badge-soft">' + esc(a.id) + ' · ' + esc(a.area) + '</span> <span class="badge badge-ok">' + esc(a.status) + '</span></div>' +
+            '<span style="font-size:11.5px;color:var(--muted);font-weight:700;">Revisión: ' + esc(a.reviewDate || "Sin fecha") + '</span>' +
+          '</div>' +
+          '<h3 style="font-size:16.5px;font-weight:800;margin-top:8px;">' + esc(a.title) + '</h3>' +
+          '<div class="ag-grid">' +
+            '<div class="ag-box"><strong>✅ Plan A (Acuerdo exacto)</strong>' + esc(a.planA) + '</div>' +
+            '<div class="ag-box"><strong>🌙 Plan B (Días agotados)</strong>' + esc(a.planB || "—") + '</div>' +
+            '<div class="ag-box"><strong>🚫 Fuera de debate</strong>' + esc(a.offLimits || "—") + '</div>' +
+            '<div class="ag-box"><strong>🩹 Cláusula de tropiezo</strong>' + esc(a.slipClause || "—") + '</div>' +
+          '</div>' +
+          '<div class="row-between">' +
+            '<span style="font-size:11.5px;color:var(--muted);">Confirmado en frío 24h: <strong>' + esc(a.confirmed) + '</strong></span>' +
+            '<button type="button" class="btn-soft">🏆 Pasar a Bucle Superado</button>' +
+          '</div>';
+        card.querySelector("button").onclick = async () => {
+          setSync("saving", "Actualizando acuerdo...");
+          try {
+            appData = await apiPost({ action: "updateAgreement", row: a.row, status: "Superado" });
+            setSync("", "Sincronizado");
+            showToast("🏆 ¡Consolidado como bucle superado!");
+            renderAll();
+          } catch (err) { setSync("error", err.message); }
+        };
+        actBox.appendChild(card);
+      });
+    }
+
+    document.getElementById("ag-won-cnt").textContent = won.length + " superados";
+    const wonBox = document.getElementById("agreements-won-list");
+    if (!won.length) {
+      wonBox.innerHTML = '<div class="muted-note">Cuando consolidéis un acuerdo tras su revisión, aparecerá aquí como prueba de vuestro avance.</div>';
+    } else {
+      wonBox.innerHTML = won.map((a) =>
+        '<div class="item-row"><div><strong>🏆 ' + esc(a.title) + '</strong><div style="font-size:12px;color:var(--muted);margin-top:2px;">' + esc(a.planA) + '</div></div></div>'
+      ).join("");
+    }
+  }
+
+  function renderPlan12() {
+    const plan = appData.plan || [];
+    const doneCnt = plan.filter((p) => p.status === "✓ Hecho").length;
+    document.getElementById("plan12-prog-txt").textContent = doneCnt + " / " + (plan.length || 12);
+    document.getElementById("plan12-bar").style.width = Math.round((doneCnt / Math.max(1, plan.length)) * 100) + "%";
+
+    const box = document.getElementById("plan12-list");
+    box.innerHTML = "";
+    plan.forEach((p) => {
+      const isDone = p.status === "✓ Hecho";
+      const row = document.createElement("div");
+      row.className = "item-row" + (isDone ? " done" : "");
+      row.innerHTML =
+        '<div style="flex:1;">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:3px;">' +
+            '<strong style="font-size:13px;">' + esc(p.week) + '</strong>' +
+            '<span class="badge badge-soft">' + esc(p.phase) + '</span>' +
+            '<span style="font-size:11px;color:var(--muted);">' + esc(p.guide) + '</span>' +
+          '</div>' +
+          '<div style="font-size:13px;font-weight:700;">' + esc(p.exercise) + '</div>' +
+          '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">✨ Hábito: ' + esc(p.habit) + '</div>' +
+          (p.note ? '<div style="font-size:11.5px;color:var(--ok);margin-top:3px;">📝 ' + esc(p.note) + '</div>' : '') +
+        '</div>' +
+        '<button type="button" class="btn-soft">' + (isDone ? "✓ Hecho" : "Marcar hecho") + '</button>';
+      row.querySelector("button").onclick = async () => {
+        setSync("saving", "Guardando progreso...");
+        try {
+          appData = await apiPost({ action: "updateWeekPlan", row: p.row, status: isDone ? "En curso" : "✓ Hecho" });
+          setSync("", "Sincronizado");
+          showToast(isDone ? "Semana marcada en curso" : "🎉 ¡Ejercicio semanal completado!");
+          renderAll();
+        } catch (err) { setSync("error", err.message); }
+      };
+      box.appendChild(row);
+    });
+  }
+
+  function renderLoveCard() {
+    const pool = LOVE_CARDS.filter((c) => cardFilter === "all" || c.blk === cardFilter);
+    const idx = ((cardIdx % pool.length) + pool.length) % pool.length;
+    const card = pool[idx];
+    document.getElementById("card-block-lbl").textContent = card.blk === "A" ? "Bloque A · Hoy y ahora (suave)" : "Bloque B · Vínculo y futuro";
+    document.getElementById("card-num-lbl").textContent = "Tarjeta " + (idx + 1) + " / " + pool.length;
+    document.getElementById("love-card-q").textContent = "«" + card.q + "»";
+  }
+
+  function getDoneDatesSet() {
+    const ex = ((appData && appData.extras) || []).find((x) => x.category === "Citas" && x.detail === "Hechas");
+    try { return new Set(JSON.parse(ex ? ex.value : "[]")); } catch { return new Set(); }
+  }
+
+  function renderMicroDates() {
+    const doneSet = getDoneDatesSet();
+    const pool = MICRO_DATES.filter((d) => dateDurFilter === "all" || d.dur === dateDurFilter);
+    const grid = document.getElementById("dates-grid");
+    grid.innerHTML = "";
+    pool.forEach((d) => {
+      const isDone = doneSet.has(d.id);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "date-tile" + (isDone ? " done" : "");
+      const durLbl = d.dur === "10" ? "10–20m" : d.dur === "30" ? "30–60m" : "1–3h";
+      btn.innerHTML = '<span>' + (isDone ? "✅" : "⬜") + '</span><span style="flex:1;">' + esc(d.text) + '</span><span class="badge badge-soft">' + durLbl + '</span>';
+      btn.onclick = async () => {
+        if (doneSet.has(d.id)) doneSet.delete(d.id);
+        else doneSet.add(d.id);
+        setSync("saving", "Guardando cita...");
+        try {
+          appData = await apiPost({ action: "saveExtra", date: "config", category: "Citas", detail: "Hechas", value: JSON.stringify(Array.from(doneSet)) });
+          setSync("", "Sincronizado");
+          renderMicroDates();
+        } catch (err) { setSync("error", err.message); }
+      };
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderLoopMap() {
+    const ex = ((appData && appData.extras) || []).find((x) => x.category === "CicloNegativo" && x.detail === "Mapa");
+    if (!ex) return;
+    try {
+      const obj = JSON.parse(ex.value);
+      [["lp-name", "name"], ["lp-spark", "spark"], ["lp-a-act", "aAct"], ["lp-a-feel", "aFeel"], ["lp-b-act", "bAct"], ["lp-b-feel", "bFeel"]].forEach(([id, k]) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = obj[k] || "";
+      });
+    } catch {}
+  }
+
+  function renderReunionAndGuides() {
+    // Meetings history
+    const mBox = document.getElementById("meetings-history");
+    const meetings = appData.meetings || [];
+    if (!meetings.length) {
+      mBox.innerHTML = '<div class="muted-note">Aquí aparecerá el histórico de vuestras reuniones semanales «Estado de Nosotros».</div>';
+    } else {
+      mBox.innerHTML = meetings.slice(0, 6).map((m) =>
+        '<div class="item-row"><div style="flex:1;">' +
+          '<div style="font-size:11.5px;font-weight:800;color:var(--primary);">📅 ' + esc(m.date) + '</div>' +
+          (m.wentWell ? '<div style="font-size:12.5px;margin-top:3px;">☀️ <strong>Bien:</strong> ' + esc(m.wentWell) + '</div>' : '') +
+          (m.topic ? '<div style="font-size:12.5px;">🗣️ <strong>Tema:</strong> ' + esc(m.topic) + '</div>' : '') +
+          (m.plan ? '<div style="font-size:12.5px;color:var(--ok);">🌿 <strong>Micro-plan:</strong> ' + esc(m.plan) + '</div>' : '') +
+        '</div></div>'
+      ).join("");
+    }
+
+    // Books
+    const bBox = document.getElementById("books-list");
+    bBox.innerHTML = "";
+    const cycleStatus = { "Por empezar": "Leyendo", "Leyendo": "Leído ✓", "Leído ✓": "Por empezar" };
+    (appData.books || []).forEach((bk) => {
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML =
+        '<div style="flex:1;">' +
+          '<div style="font-size:11px;font-weight:800;color:var(--muted);">' + esc(bk.priority) + ' · ' + esc(bk.focus) + '</div>' +
+          '<div style="font-size:13.5px;font-weight:800;">' + esc(bk.title) + '</div>' +
+          '<div style="font-size:11.5px;color:var(--muted);">' + esc(bk.author) + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn-soft">' + esc(bk.status) + '</button>';
+      row.querySelector("button").onclick = async () => {
+        const nextSt = cycleStatus[bk.status] || "Leyendo";
+        setSync("saving", "Actualizando libro...");
+        try {
+          appData = await apiPost({ action: "updateBook", row: bk.row, status: nextSt });
+          setSync("", "Sincronizado");
+          renderAll();
+        } catch (err) { setSync("error", err.message); }
+      };
+      bBox.appendChild(row);
+    });
+
+    // Guides
+    const gBox = document.getElementById("guides-list");
+    const guides = (appData.meta && appData.meta.guides) || [];
+    if (!guides.length) {
+      gBox.innerHTML = '<div class="muted-note">Conecta vuestro Drive para abrir aquí todas vuestras guías PDF a 1 toque.</div>';
+    } else {
+      gBox.innerHTML = guides.map((g) =>
+        '<a class="guide-link" href="' + esc(g.url) + '" target="_blank" rel="noopener"><span>' + esc(g.title) + '</span><span>↗</span></a>'
+      ).join("");
+    }
+  }
+
+  function renderTreguaContent() {
+    const c = (appData && appData.config) || {};
+    const n = names();
+    document.getElementById("tr-orange-txt").textContent =
+      (c.zona_previa || "Aplica las líneas rojas también antes de que estalle la discusión.") +
+      (c.frase_naranja ? " Frase clave: «" + c.frase_naranja + "»" : "");
+
+    document.getElementById("rl-title-a").textContent = "Compromisos de " + n.a;
+    document.getElementById("rl-title-b").textContent = "Compromisos de " + n.b;
+
+    const listA = [c.linea_roja_a_1, c.linea_roja_a_2, c.linea_roja_a_3].filter(Boolean);
+    const listB = [c.linea_roja_b_1, c.linea_roja_b_2, c.linea_roja_b_3].filter(Boolean);
+    const conds = [c.condicion_1, c.condicion_2, c.condicion_3, c.condicion_4, c.condicion_5].filter(Boolean);
+
+    document.getElementById("rl-list-a").innerHTML = listA.map((x) => "<li>" + esc(x) + "</li>").join("");
+    document.getElementById("rl-list-b").innerHTML = listB.map((x) => "<li>" + esc(x) + "</li>").join("");
+    document.getElementById("tr-cond-list").innerHTML = conds.map((x) => "<li>" + esc(x) + "</li>").join("");
+
+    const wins = ((appData && appData.extras) || []).filter((x) => x.category === "Tregua").length;
+    document.getElementById("tregua-pauses-cnt").textContent = wins + (wins === 1 ? " pausa segura cumplida" : " pausas seguras cumplidas");
+    updateReturnClock(30);
+  }
+
+  // =========================================================================
+  // Timers (Tregua 20+10 & Conversation 3m / 10m)
+  // =========================================================================
+  let ttTimer = null;
+  let ttEndMs = 0;
+
+  function updateReturnClock(minsFromNow) {
+    const d = new Date(Date.now() + minsFromNow * 60000);
+    const hhmm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    document.getElementById("tt-return-time").textContent = "Vuelta pactada: " + hhmm;
+    return hhmm;
+  }
+
+  function startTreguaTimer() {
+    clearInterval(ttTimer);
+    ttEndMs = Date.now() + 30 * 60 * 1000;
+    const back = updateReturnClock(30);
+    document.getElementById("btn-tt-start").classList.add("hidden");
+    document.getElementById("btn-tt-stop").classList.remove("hidden");
+    playGentleBell();
+
+    let notified20 = false;
+    const tick = () => {
+      const rem = Math.max(0, (ttEndMs - Date.now()) / 1000);
+      const m = String(Math.floor(rem / 60)).padStart(2, "0");
+      const s = String(Math.floor(rem % 60)).padStart(2, "0");
+      document.getElementById("tt-clock").textContent = m + ":" + s;
+
+      if (rem > 600) {
+        document.getElementById("tt-phase-badge").textContent = "Fase 1 · Calma corporal (20 min)";
+        document.getElementById("tt-cue").textContent = "NO rumies la discusión ahora. Respira lento, bebe agua, camina o escucha música hasta bajar pulsaciones.";
+      } else if (rem > 0) {
+        if (!notified20) { notified20 = true; playGentleBell(); }
+        document.getElementById("tt-phase-badge").textContent = "Fase 2 · Reflexión y autocrítica (10 min)";
+        document.getElementById("tt-cue").textContent = "Ya con el cuerpo calmado: ¿qué podría haber dicho más suave? ¿Qué necesito pedir con cariño al volver a las " + back + "?";
+      } else {
+        clearInterval(ttTimer);
+        document.getElementById("tt-phase-badge").textContent = "✨ Pausa completada";
+        document.getElementById("tt-cue").textContent = "Volved con tono suave, recordando que os queréis y sois equipo.";
+        document.getElementById("btn-tt-start").classList.remove("hidden");
+        document.getElementById("btn-tt-stop").classList.add("hidden");
+        playGentleBell();
+      }
+    };
+    tick();
+    ttTimer = setInterval(tick, 500);
+  }
+
+  function stopTreguaTimer() {
+    clearInterval(ttTimer);
+    document.getElementById("tt-clock").textContent = "30:00";
+    document.getElementById("tt-phase-badge").textContent = "Regla 20 + 10 min";
+    document.getElementById("btn-tt-start").classList.remove("hidden");
+    document.getElementById("btn-tt-stop").classList.add("hidden");
+  }
+
+  let ctTimer = null;
+  function startConvTimer(mins, title, sub) {
+    clearInterval(ctTimer);
+    const end = Date.now() + mins * 60 * 1000;
+    document.getElementById("ct-title").textContent = title;
+    document.getElementById("ct-sub").textContent = sub;
+    document.getElementById("btn-ct-stop").classList.remove("hidden");
+    playGentleBell();
+    const tick = () => {
+      const rem = Math.max(0, (end - Date.now()) / 1000);
+      document.getElementById("ct-clock").textContent = String(Math.floor(rem / 60)).padStart(2, "0") + ":" + String(Math.floor(rem % 60)).padStart(2, "0");
+      if (rem <= 0) {
+        clearInterval(ctTimer);
+        document.getElementById("btn-ct-stop").classList.add("hidden");
+        document.getElementById("ct-title").textContent = "🔔 ¡Cambio de turno!";
+        playGentleBell();
+      }
+    };
+    tick();
+    ctTimer = setInterval(tick, 300);
+  }
+
+  // Soft Startup Preview
+  function buildSoftSentence() {
+    const emo = (document.getElementById("tr-emo").value || "").trim();
+    const fact = (document.getElementById("tr-fact").value || "").trim();
+    const need = (document.getElementById("tr-need").value || "").trim();
+    const ask = (document.getElementById("tr-ask").value || "").trim();
+    if (!emo && !fact && !need && !ask) return "";
+    let out = "Yo me siento " + (emo || "___");
+    if (fact) out += " cuando pasa que " + fact;
+    if (need) out += ", porque para mí es importante " + need;
+    if (ask) out += ". ¿Podríamos probar a " + ask + "?";
+    else out += ".";
+    return out;
+  }
+
+  function updateTranslatorPreview() {
+    const s = buildSoftSentence();
+    document.getElementById("tr-preview").textContent = s || "Escribe arriba y verás aquí tu frase traducida en Inicio Suave…";
+  }
+
+  // =========================================================================
+  // Event Wiring
+  // =========================================================================
+  function wireEvents() {
+    // Setup & Demo
+    document.getElementById("setup-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const url = document.getElementById("cfg-url").value.trim();
+      const pin = document.getElementById("cfg-pin").value.trim();
+      const btn = document.getElementById("cfg-submit");
+      btn.disabled = true;
+      btn.textContent = "Conectando...";
+      try {
+        const data = await apiGet(url, pin);
+        localStorage.setItem(STORAGE_URL, url);
+        localStorage.setItem(STORAGE_PIN, pin);
+        isDemo = false;
+        appData = data;
+        showApp();
+        setSync("", "Sincronizado");
+        renderAll();
+        showToast("✨ ¡Conectado con vuestro Drive!");
+      } catch (err) {
+        showSetup(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔗 Conectar con nuestro Google Drive";
+      }
+    };
+
+    document.getElementById("btn-demo-mode").onclick = () => {
+      isDemo = true;
+      showApp();
+      loadData();
+      showToast("✨ Explorando en modo vista previa");
+    };
+
+    // Nav tabs
+    document.querySelectorAll(".sb-btn[data-tab], .bnav-btn[data-tab]").forEach((b) => {
+      b.onclick = () => switchTab(b.dataset.tab);
+    });
+    document.querySelectorAll(".who-btn").forEach((b) => {
+      b.onclick = () => { setRole(b.dataset.who); showToast("👤 Ahora escribes como " + currentName()); };
+    });
+
+    // Night mode
+    ["btn-night-toggle", "sb-night"].forEach((id) => {
+      document.getElementById(id).onclick = () => {
+        const next = document.body.getAttribute("data-mode") === "night" ? "day" : "night";
+        applyNightMode(next);
+        showToast(next === "night" ? "🌙 Modo Noche chill" : "☀️ Modo Día");
+      };
+    });
+    document.querySelectorAll(".mode-opt").forEach((b) => {
+      b.onclick = () => applyNightMode(b.dataset.mode);
+    });
+
+    // Refresh
+    document.getElementById("btn-refresh").onclick = () => {
+      if (swRegRef) { try { swRegRef.update(); } catch {} }
+      loadData();
+    };
+
+    // Settings modal
+    ["btn-settings", "sb-settings"].forEach((id) => {
+      document.getElementById(id).onclick = () => document.getElementById("settings-modal").classList.remove("hidden");
+    });
+    document.getElementById("btn-close-settings").onclick = () => document.getElementById("settings-modal").classList.add("hidden");
+    document.getElementById("settings-modal").onclick = (e) => {
+      if (e.target.id === "settings-modal") document.getElementById("settings-modal").classList.add("hidden");
+    };
+    document.getElementById("btn-copy-partner-link").onclick = () => {
+      const cfg = getConfig();
+      const base = window.location.origin + window.location.pathname;
+      const link = cfg.url ? (base + "?api=" + encodeURIComponent(cfg.url)) : base;
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => showToast("📲 Enlace copiado para el móvil de tu pareja"));
+      else window.prompt("Copia este enlace:", link);
+    };
+    document.getElementById("btn-disconnect").onclick = () => {
+      isDemo = false;
+      localStorage.removeItem(STORAGE_PIN);
+      document.getElementById("settings-modal").classList.add("hidden");
+      showSetup("");
+    };
+
+    // Tregua Modal
+    ["btn-top-tregua", "sb-tregua", "btn-hero-tregua"].forEach((id) => {
+      document.getElementById(id).onclick = () => {
+        renderTreguaContent();
+        document.getElementById("tregua-modal").classList.remove("hidden");
+      };
+    });
+    document.getElementById("btn-close-tregua").onclick = () => {
+      stopTreguaTimer();
+      document.getElementById("tregua-modal").classList.add("hidden");
+    };
+    document.getElementById("tregua-modal").onclick = (e) => {
+      if (e.target.id === "tregua-modal") {
+        stopTreguaTimer();
+        document.getElementById("tregua-modal").classList.add("hidden");
+      }
+    };
+    document.getElementById("btn-tt-start").onclick = startTreguaTimer;
+    document.getElementById("btn-tt-stop").onclick = stopTreguaTimer;
+    document.getElementById("btn-tt-wa").onclick = () => {
+      const back = updateReturnClock(30);
+      const msg = names().safeWord + " 💛 Me tomo 30 min de pausa para calmar el cuerpo y reflexionar porque te quiero y quiero que resolvamos bien. Volvemos a las " + back + ".";
+      if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => showToast("📲 Aviso de pausa copiado para WhatsApp"));
+      else window.prompt("Copia este mensaje:", msg);
+    };
+    document.getElementById("btn-log-tregua-win").onclick = async () => {
+      setSync("saving", "Registrando pausa...");
+      try {
+        const now = new Date();
+        const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+        appData = await apiPost({ action: "saveExtra", date: todayKey(), category: "Tregua", detail: hhmm, value: "Pausa segura cumplida · " + currentName() });
+        setSync("", "Sincronizado");
+        showToast("🛡️ ¡Gran trabajo de equipo! Pausa registrada.");
+        renderTreguaContent();
+      } catch (err) { setSync("error", err.message); }
+    };
+
+    // Hero shortcuts & Botiquin
+    document.getElementById("btn-hero-grat").onclick = () => switchTab("gratitud");
+    document.getElementById("btn-random-botiquin").onclick = () => {
+      const grats = (appData && appData.gratitudes) || [];
+      if (!grats.length) return;
+      const g = grats[Math.floor(Math.random() * grats.length)];
+      document.getElementById("keepsake-quote").textContent = "«" + g.text + "»";
+      document.getElementById("keepsake-meta").textContent = g.kind + " · De " + g.from + " · " + g.date;
+    };
+
+    // Daily Pulse sliders & save
+    [["p-clima", "pv-clima"], ["p-seg", "pv-seg"], ["p-tern", "pv-tern"], ["p-est", "pv-est"]].forEach(([inId, outId]) => {
+      const inp = document.getElementById(inId);
+      inp.oninput = () => { document.getElementById(outId).textContent = inp.value + " / 10"; };
+    });
+    document.getElementById("btn-save-pulse").onclick = async () => {
+      setSync("saving", "Guardando pulso...");
+      try {
+        appData = await apiPost({
+          action: "savePulse",
+          date: todayKey(),
+          who: currentName(),
+          clima: Number(document.getElementById("p-clima").value),
+          seguridad: Number(document.getElementById("p-seg").value),
+          ternura: Number(document.getElementById("p-tern").value),
+          estres: Number(document.getElementById("p-est").value),
+          rituals: selectedRituals.join(" · "),
+          note: document.getElementById("p-note").value.trim()
+        });
+        document.getElementById("p-note").value = "";
+        setSync("", "Sincronizado");
+        showToast("🌡️ Pulso de hoy guardado");
+        renderAll();
+      } catch (err) { setSync("error", err.message); }
+    };
+
+    // Gratitude Wall
+    document.querySelectorAll("#grat-kind-chips .chip").forEach((b) => {
+      b.onclick = () => {
+        gratKind = b.dataset.gk;
+        document.querySelectorAll("#grat-kind-chips .chip").forEach((x) => x.classList.toggle("active", x === b));
+      };
+    });
+    document.getElementById("btn-save-grat").onclick = async () => {
+      const txt = document.getElementById("grat-text").value.trim();
+      if (!txt) { showToast("Escribe un detalle bonito primero 💛"); return; }
+      setSync("saving", "Guardando en el muro...");
+      try {
+        appData = await apiPost({ action: "addGratitude", date: todayKey(), from: currentName(), to: partnerName(), kind: gratKind, text: txt });
+        document.getElementById("grat-text").value = "";
+        setSync("", "Sincronizado");
+        showToast("💛 ¡Añadido a vuestro muro!");
+        renderAll();
+      } catch (err) { setSync("error", err.message); }
+    };
+
+    // Translator & Timers & Buzon
+    ["tr-emo", "tr-fact", "tr-need", "tr-ask"].forEach((id) => {
+      document.getElementById(id).oninput = updateTranslatorPreview;
+    });
+    document.getElementById("btn-tr-copy").onclick = () => {
+      const s = buildSoftSentence();
+      if (!s) { showToast("Rellena al menos un campo arriba"); return; }
+      if (navigator.clipboard) navigator.clipboard.writeText(s).then(() => showToast("📋 Frase en Inicio Suave copiada"));
+    };
+    document.getElementById("btn-tr-buzon").onclick = async () => {
+      const s = buildSoftSentence();
+      if (!s) { showToast("Escribe primero tu frase en Inicio Suave"); return; }
+      setSync("saving", "Aparcando en Buzón...");
+      try {
+        appData = await apiPost({ action: "addBuzon", date: todayKey(), who: currentName(), kind: "Inicio Suave", text: s });
+        ["tr-raw", "tr-emo", "tr-fact", "tr-need", "tr-ask"].forEach((id) => { document.getElementById(id).value = ""; });
+        updateTranslatorPreview();
+        setSync("", "Sincronizado");
+        showToast("📥 Aparcado en vuestro Buzón con Inicio Suave");
+        renderAll();
+      } catch (err) { setSync("error", err.message); }
+    };
+
+    document.getElementById("btn-ct-3").onclick = () => startConvTimer(3, "🎙️ Hablante–Oyente (3 min)", "Quien escucha solo valida y resume antes de responder.");
+    document.getElementById("btn-ct-10").onclick = () => startConvTimer(10, "☕ Reductora de Estrés (10 min)", "Solo estrés externo. Cero consejos no pedidos: empatía y equipo.");
+    document.getElementById("btn-ct-stop").onclick = () => {
+      clearInterval(ctTimer);
+      document.getElementById("btn-ct-stop").classList.add("hidden");
+      document.getElementById("ct-clock").textContent = "03:00";
+    };
+
+    document.getElementById("buzon-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const txt = document.getElementById("buzon-input").value.trim();
+      if (!txt) return;
+      setSync("saving", "Guardando en Buzón...");
+      try {
+        appData = await apiPost({ action: "addBuzon", date: todayKey(), who: currentName(), kind: "Buzón", text: txt });
+        document.getElementById("buzon-input").value = "";
+        setSync("", "Sincronizado");
+        showToast("📥 Tema aparcado para hablarlo en calma");
+        renderAll();
+      } catch (err) { setSync("error", err.message); }
+    };
+
+    // Agreements form
+    document.getElementById("agreement-form").onsubmit = async (e) => {
+      e.preventDefault();
+      setSync("saving", "Guardando acuerdo...");
+      try {
+        appData = await apiPost({
+          action: "addAgreement",
+          title: document.getElementById("ag-title").value.trim(),
+          area: document.getElementById("ag-area").value,
+          planA: document.getElementById("ag-plana").value.trim(),
+          planB: document.getElementById("ag-planb").value.trim(),
+          offLimits: document.getElementById("ag-off").value.trim(),
+          slipClause: document.getElementById("ag-slip").value.trim(),
+          reviewDate: document.getElementById("ag-rev").value.trim()
+        });
+        e.target.reset();
+        setSync("", "Sincronizado");
+        showToast("📜 Acuerdo añadido al Libro");
+        renderAll();
+      } catch (err) { setSync("error", err.message); }
+    };
+
+    // Exercises sub-tabs
+    document.querySelectorAll("#ex-sub-bar .sub-pill").forEach((b) => {
+      b.onclick = () => {
+        const sub = b.dataset.esub;
+        document.querySelectorAll("#ex-sub-bar .sub-pill").forEach((x) => x.classList.toggle("active", x === b));
+        ["plan12", "cards", "dates", "loop"].forEach((k) => {
+          document.getElementById("esub-" + k).classList.toggle("hidden", k !== sub);
+        });
+      };
+    });
+
+    // Love cards deck
+    document.getElementById("btn-card-rand").onclick = () => {
+      cardIdx = Math.floor(Math.random() * 100);
+      renderLoveCard();
+    };
+    document.getElementById("btn-card-next").onclick = () => { cardIdx++; renderLoveCard(); };
+    document.querySelectorAll(".deck-filt").forEach((b) => {
+      b.onclick = () => {
+        cardFilter = b.dataset.df;
+        cardIdx = 0;
+        document.querySelectorAll(".deck-filt").forEach((x) => x.classList.toggle("active", x === b));
+        renderLoveCard();
+      };
+    });
+
+    // Micro-dates roulette & filters
+    document.querySelectorAll("#esub-dates .chip").forEach((b) => {
+      b.onclick = () => {
+        dateDurFilter = b.dataset.dur;
+        document.querySelectorAll("#esub-dates .chip").forEach((x) => x.classList.toggle("active", x === b));
+        renderMicroDates();
+      };
+    });
+    document.getElementById("btn-date-roulette").onclick = () => {
+      const pool = MICRO_DATES.filter((d) => dateDurFilter === "all" || d.dur === dateDurFilter);
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const box = document.getElementById("date-roulette-box");
+      box.textContent = "✨ Propuesta sin minas: " + pick.text;
+      box.classList.remove("hidden");
+    };
+
+    // Loop Map save
+    document.getElementById("loop-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const obj = {
+        name: document.getElementById("lp-name").value.trim(),
+        spark: document.getElementById("lp-spark").value.trim(),
+        aAct: document.getElementById("lp-a-act").value.trim(),
+        aFeel: document.getElementById("lp-a-feel").value.trim(),
+        bAct: document.getElementById("lp-b-act").value.trim(),
+        bFeel: document.getElementById("lp-b-feel").value.trim()
+      };
+      setSync("saving", "Guardando Mapa del Bucle...");
+      try {
+        appData = await apiPost({ action: "saveExtra", date: "config", category: "CicloNegativo", detail: "Mapa", value: JSON.stringify(obj) });
+        setSync("", "Sincronizado");
+        showToast("🌀 Mapa del Bucle guardado en Drive");
+      } catch (err) { setSync("error", err.message); }
+    };
+
+    // Weekly Meeting save
+    document.getElementById("meeting-form").onsubmit = async (e) => {
+      e.preventDefault();
+      setSync("saving", "Guardando reunión...");
+      try {
+        appData = await apiPost({
+          action: "saveMeeting",
+          date: todayKey(),
+          gratA: document.getElementById("mt-ga").value.trim(),
+          gratB: document.getElementById("mt-gb").value.trim(),
+          wentWell: document.getElementById("mt-well").value.trim(),
+          topic: document.getElementById("mt-topic").value.trim(),
+          experiment: document.getElementById("mt-exp").value.trim(),
+          plan: document.getElementById("mt-plan").value.trim()
+        });
+        e.target.reset();
+        setSync("", "Sincronizado");
+        showToast("☕ Reunión «Estado de Nosotros» guardada");
+        renderAll();
+      } catch (err) { setSync("error", err.message); }
+    };
+
+    // PWA Install
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById("btn-install").classList.remove("hidden");
+    });
+    document.getElementById("btn-install").onclick = async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById("btn-install").classList.add("hidden");
+    };
+  }
+
+  // Service Worker with fresh-version reload
+  if ("serviceWorker" in navigator) {
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (reloaded) return;
+      reloaded = true;
+      window.location.reload();
+    });
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+        .then((reg) => { swRegRef = reg; try { reg.update(); } catch {} })
+        .catch(() => {});
+    });
+  }
+
+  // Boot
+  (function boot() {
+    applyNightMode(localStorage.getItem(STORAGE_MODE) || "day");
+    wireEvents();
+
+    const params = new URLSearchParams(window.location.search);
+    const apiParam = params.get("api");
+    if (apiParam && apiParam.startsWith("https://script.google.com/")) {
+      document.getElementById("cfg-url").value = apiParam;
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+
+    const cfg = getConfig();
+    if (cfg.url && cfg.pin) {
+      showApp();
+      loadData();
+    } else {
+      showSetup("");
+    }
+  })();
+})();
