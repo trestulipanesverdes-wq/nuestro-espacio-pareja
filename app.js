@@ -16,7 +16,16 @@
     "💋 Beso de 6 s",
     "😂 Risa compartida",
     "☕ 15 min sin consejos",
-    "💛 Gesto de cariño"
+    "💜 Gesto de cariño"
+  ];
+
+  const MEMORY_FEELINGS = [
+    "🥰 En paz",
+    "😂 Muchas risas",
+    "💜 Muy unidos",
+    "✨ Ilusionados",
+    "🤗 Cuidados",
+    "🌊 Relajados"
   ];
 
   const LOVE_CARDS = [
@@ -73,6 +82,8 @@
   let appData = null;
   let curRole = localStorage.getItem(STORAGE_WHO) || "A";
   let selectedRituals = [];
+  let selectedMemFeels = [];
+  let pendingMemPhotoData = "";
   let gratKind = "✨ Me gustó hoy";
   let cardFilter = "all";
   let cardIdx = 0;
@@ -105,9 +116,9 @@
   function names() {
     const c = (appData && appData.config) || {};
     return {
-      a: c.persona_a || "Persona A",
-      b: c.persona_b || "Persona B",
-      safeWord: c.palabra_seguridad || "PAUSA"
+      a: c.persona_a || "Sara",
+      b: c.persona_b || "Martxe",
+      safeWord: c.palabra_seguridad || "TIEMPO"
     };
   }
 
@@ -158,50 +169,52 @@
   }
 
   // =========================================================================
-  // Demo Dataset (Zero personal data — lets users preview before connecting)
+  // Default / Preview Dataset (includes Sara & Martxe's agreed Truce rules)
   // =========================================================================
+  const DEFAULT_TREGUA_CONFIG = {
+    persona_a: "Sara",
+    persona_b: "Martxe",
+    palabra_seguridad: "TIEMPO",
+    tiempo_pausa: "25 – 30 minutos (ampliable)",
+    zona_previa: "Estas líneas rojas y el derecho a pedir TIEMPO se aplican también en la zona previa, cuando la discusión aún no ha estallado pero la conversación empieza a ponerse fea.",
+    frase_naranja: "Siento que se está poniendo fea la conversación, bajemos un punto antes de entrar en pelea.",
+    linea_roja_a_1: "No decir que Martxe se hace la víctima.",
+    linea_roja_a_2: "Tratar cada tema individualmente.",
+    linea_roja_a_3: "No presuponer, dar espacio a que se entienda él mismo y se explique.",
+    linea_roja_b_1: "No subir el tono: voz y tensión.",
+    linea_roja_b_2: "No interrumpir.",
+    linea_roja_b_3: "No justificar una mala conducta con la del otro.",
+    condicion_1: "Estar seguros de que nuestro objetivo va a ser resolver, no seguir batallando, que vamos a juntarnos.",
+    condicion_2: "Que ese tiempo sea de autocrítica y volver con esas reflexiones de lo que podría haber hecho mejor o dicho de otra manera, o reconocimiento de daño posible al otro.",
+    condicion_3: "Es importante en ese momento saber que nos queremos, que no es mi enemigo/a.",
+    condicion_4: "Presunción de inocencia o desconocimiento de daño.",
+    condicion_5: "Hacer una reflexión sobre cómo estamos o estábamos cada uno aparte de lo ocurrido."
+  };
+
   function buildDemoData() {
     return {
       meta: { sheetUrl: "", guides: [] },
-      config: {
-        persona_a: "Persona A",
-        persona_b: "Persona B",
-        palabra_seguridad: "PAUSA",
-        tiempo_pausa: "25 – 30 minutos",
-        zona_previa: "Estas líneas rojas y la palabra de seguridad se aplican también en la zona previa, antes de que la conversación escale.",
-        frase_naranja: "Siento que se está poniendo tensa la conversación, bajemos un punto antes de entrar en bucle.",
-        linea_roja_a_1: "Tratar cada tema individualmente.",
-        linea_roja_a_2: "No presuponer ni leer la mente.",
-        linea_roja_a_3: "Evitar etiquetas o reproches globales.",
-        linea_roja_b_1: "No subir el tono ni la tensión vocal.",
-        linea_roja_b_2: "No interrumpir mientras el otro habla.",
-        linea_roja_b_3: "No justificar una mala conducta con la del otro.",
-        condicion_1: "Nuestro objetivo es resolver, no batallar; vamos a volver a juntarnos.",
-        condicion_2: "Usar los últimos 10 min para autocrítica y volver con propuestas.",
-        condicion_3: "Recordar que nos queremos y no somos enemigos.",
-        condicion_4: "Presunción de inocencia o desconocimiento de daño.",
-        condicion_5: "Revisar cómo estábamos cada uno aparte de lo ocurrido."
-      },
+      config: Object.assign({}, DEFAULT_TREGUA_CONFIG),
       pulses: [
-        { date: todayKey(), who: "Persona A", clima: 8, seguridad: 8, ternura: 8, estres: 5, rituals: "🤗 Abrazo de 20 s", note: "Vista previa interactiva" }
+        { date: todayKey(), who: "Sara", clima: 8, seguridad: 8, ternura: 8, estres: 5, rituals: "🤗 Abrazo de 20 s", note: "Vista previa interactiva" }
       ],
       gratitudes: [
-        { date: todayKey(), from: "Equipo", to: "Ambos", kind: "✨ Me gustó hoy", text: "Conecta vuestro enlace de Google Drive en Ajustes para cargar vuestros acuerdos y guías privadas." }
+        { date: todayKey(), from: "Sara y Martxe", to: "Ambos", kind: "✨ Me gustó hoy", text: "Conecta vuestro enlace de Google Drive en Ajustes para sincronizar vuestros recuerdos, acuerdos y guías en ambos móviles." }
       ],
       buzon: [],
       agreements: [
         {
-          row: 2, id: "AC-01", date: todayKey(), area: "Discusiones",
-          title: "Acuerdo de Tregua y Pausa Segura (ejemplo)",
-          planA: "Decir la palabra de seguridad y hacer pausa 20+10 min indicando hora exacta de vuelta.",
-          planB: "Aplicarlo también en zona naranja; si es tarde, fijar hora del día siguiente.",
-          offLimits: "No perseguir ni acusar al otro de huir.",
-          slipClause: "Si sube el tono, pedir pausa y disculpa breve sin escalar.",
-          confirmed: "Sí (ambos)", reviewDate: "+14 días", status: "Vigente"
+          row: 2, id: "AC-01", date: "15/12/2026", area: "Discusiones",
+          title: "Acuerdo de Tregua y Pausa Segura (firmado 15/12)",
+          planA: "Palabra clave «TIEMPO». Pausa mínima 25–30 min (ampliable +10/+15 min) con objetivo de resolver y volver con autocrítica.",
+          planB: "Aplicar las mismas líneas rojas ya en zona previa cuando la conversación empieza a ponerse fea.",
+          offLimits: "Saber que nos queremos y no somos enemigos; presunción de inocencia o desconocimiento de daño.",
+          slipClause: "Si sube el tono o se pisa una línea roja, pedir TIEMPO sin perseguir y volver calmados reconociendo la parte propia.",
+          confirmed: "Sí (ambos)", reviewDate: "03/01/2027", status: "Vigente"
         }
       ],
       plan: [
-        { row: 2, week: "Semana 1", phase: "Fase 1: Tregua", guide: "Guía 01", exercise: "Firmar el Acuerdo de Tregua y pactar palabra de seguridad", habit: "Respetar toda pausa sin soltar última frase", status: "✓ Hecho", note: "" },
+        { row: 2, week: "Semana 1", phase: "Fase 1: Tregua", guide: "Guía 01", exercise: "Firmar el Acuerdo de Tregua y pactar palabra TIEMPO", habit: "Respetar toda pausa sin soltar última frase", status: "✓ Hecho", note: "" },
         { row: 3, week: "Semana 2", phase: "Fase 1: Tregua", guide: "Guía 01", exercise: "Mapa de Nuestro Ciclo Negativo", habit: "Usar 1 frase de reparación rápida", status: "En curso", note: "" }
       ],
       meetings: [],
@@ -311,7 +324,7 @@
     else document.body.removeAttribute("data-mode");
     localStorage.setItem(STORAGE_MODE, isNight ? "night" : "day");
     const meta = document.getElementById("meta-theme-color");
-    if (meta) meta.setAttribute("content", isNight ? "#141817" : "#2E4A3E");
+    if (meta) meta.setAttribute("content", isNight ? "#111221" : "#3B3A8C");
     ["btn-night-toggle", "sb-night"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.textContent = isNight ? "☀️" : "🌙";
@@ -348,6 +361,14 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function switchGratSub(sub) {
+    document.querySelectorAll("#grat-sub-bar .sub-pill").forEach((x) => {
+      x.classList.toggle("active", x.dataset.gsub === sub);
+    });
+    document.getElementById("gsub-muro").classList.toggle("hidden", sub !== "muro");
+    document.getElementById("gsub-recuerdos").classList.toggle("hidden", sub !== "recuerdos");
+  }
+
   function setRole(role) {
     curRole = role === "B" ? "B" : "A";
     localStorage.setItem(STORAGE_WHO, curRole);
@@ -369,13 +390,15 @@
     document.getElementById("tr-safe-word").textContent = n.safeWord;
     document.getElementById("pulse-who-badge").textContent = "Escribiendo como " + currentName();
     document.getElementById("grat-from-to").textContent = "De " + currentName() + " para " + partnerName();
+    const memBadge = document.getElementById("mem-who-badge");
+    if (memBadge) memBadge.textContent = "Añade " + currentName();
 
     document.getElementById("lbl-lp-a-act").textContent = "2. Qué hace " + n.a + " en superficie";
     document.getElementById("lbl-lp-a-feel").textContent = "3. Qué emoción tierna siente " + n.a + " debajo";
     document.getElementById("lbl-lp-b-act").textContent = "4. Qué hace " + n.b + " en respuesta";
     document.getElementById("lbl-lp-b-feel").textContent = "5. Qué emoción tierna siente " + n.b + " debajo";
-    document.getElementById("lbl-mt-ga").textContent = "💛 3 agradecimientos de " + n.a;
-    document.getElementById("lbl-mt-gb").textContent = "💛 3 agradecimientos de " + n.b;
+    document.getElementById("lbl-mt-ga").textContent = "💜 3 agradecimientos de " + n.a;
+    document.getElementById("lbl-mt-gb").textContent = "💜 3 agradecimientos de " + n.b;
   }
 
   function renderAll() {
@@ -392,6 +415,7 @@
 
     renderHoy();
     renderGratitude();
+    renderMemories();
     renderBuzon();
     renderAgreements();
     renderPlan12();
@@ -470,23 +494,23 @@
     let svg = '<svg width="100%" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;max-height:135px;">';
     [2, 5, 8, 10].forEach((v) => {
       const y = yOf(v).toFixed(1);
-      svg += '<line x1="12" y1="' + y + '" x2="' + (W - 12) + '" y2="' + y + '" stroke="rgba(108,112,107,0.16)" stroke-dasharray="3,3"/>';
+      svg += '<line x1="12" y1="' + y + '" x2="' + (W - 12) + '" y2="' + y + '" stroke="rgba(100,95,130,0.18)" stroke-dasharray="3,3"/>';
     });
     if (recent.length > 1) {
-      svg += '<polyline fill="none" stroke="#C86843" stroke-width="2.2" stroke-dasharray="4,3" points="' + ptsSeg + '"/>';
-      svg += '<polyline fill="none" stroke="#2E4A3E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + ptsClima + '"/>';
+      svg += '<polyline fill="none" stroke="#8B5CF6" stroke-width="2.2" stroke-dasharray="4,3" points="' + ptsSeg + '"/>';
+      svg += '<polyline fill="none" stroke="#4A3F9E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + ptsClima + '"/>';
     }
     recent.forEach((p, i) => {
       const x = (padX + i * stepX).toFixed(1);
-      svg += '<circle cx="' + x + '" cy="' + yOf(p.clima).toFixed(1) + '" r="4.5" fill="#2E4A3E" stroke="#FFF" stroke-width="1.5"/>';
-      svg += '<text x="' + x + '" y="' + (H - 3) + '" text-anchor="middle" font-size="9" fill="#6C706B">' + esc(String(p.date).slice(5)) + '</text>';
+      svg += '<circle cx="' + x + '" cy="' + yOf(p.clima).toFixed(1) + '" r="4.5" fill="#4A3F9E" stroke="#FFF" stroke-width="1.5"/>';
+      svg += '<text x="' + x + '" y="' + (H - 3) + '" text-anchor="middle" font-size="9" fill="#645F82">' + esc(String(p.date).slice(5)) + '</text>';
     });
     svg += '</svg>';
     chartBox.innerHTML = svg;
 
     listBox.innerHTML = recent.slice().reverse().slice(0, 5).map((p) =>
       '<div class="pr-item">' +
-        '<div class="pr-head"><span>' + esc(p.who) + ' · ' + esc(p.date) + '</span><span>🤝 ' + p.clima + ' · 🛡️ ' + p.seguridad + ' · 💛 ' + p.ternura + ' · 🌪️ ' + p.estres + '</span></div>' +
+        '<div class="pr-head"><span>' + esc(p.who) + ' · ' + esc(p.date) + '</span><span>🤝 ' + p.clima + ' · 🛡️ ' + p.seguridad + ' · 💜 ' + p.ternura + ' · 🌪️ ' + p.estres + '</span></div>' +
         (p.rituals ? '<div style="font-size:11.5px;color:var(--ok);">' + esc(p.rituals) + '</div>' : '') +
         (p.note ? '<div style="margin-top:2px;">' + esc(p.note) + '</div>' : '') +
       '</div>'
@@ -508,6 +532,113 @@
         '<div class="grat-foot">De ' + esc(g.from) + ' para ' + esc(g.to) + '</div>' +
       '</div>'
     ).join("");
+  }
+
+  function renderMemoryFeelChips() {
+    const box = document.getElementById("mem-feel-chips");
+    if (!box) return;
+    box.innerHTML = "";
+    MEMORY_FEELINGS.forEach((f) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (selectedMemFeels.includes(f) ? " active" : "");
+      btn.textContent = f;
+      btn.onclick = () => {
+        if (selectedMemFeels.includes(f)) selectedMemFeels = selectedMemFeels.filter((x) => x !== f);
+        else selectedMemFeels.push(f);
+        renderMemoryFeelChips();
+      };
+      box.appendChild(btn);
+    });
+  }
+
+  function compressPhotoFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Formato de imagen no soportado."));
+        img.onload = () => {
+          const attempts = [
+            { maxW: 560, q: 0.68 },
+            { maxW: 460, q: 0.54 },
+            { maxW: 360, q: 0.42 },
+            { maxW: 280, q: 0.35 }
+          ];
+          let dataUrl = "";
+          for (const a of attempts) {
+            const scale = Math.min(1, a.maxW / Math.max(img.width, img.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            dataUrl = canvas.toDataURL("image/jpeg", a.q);
+            if (dataUrl.length <= 42000) break;
+          }
+          resolve(dataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function openPhotoModal(src, caption) {
+    document.getElementById("photo-modal-img").src = src;
+    document.getElementById("photo-modal-cap").textContent = caption || "";
+    document.getElementById("photo-modal").classList.remove("hidden");
+  }
+
+  function renderMemories() {
+    renderMemoryFeelChips();
+    const dateInp = document.getElementById("mem-date");
+    if (dateInp && !dateInp.value) dateInp.value = todayKey();
+
+    const raw = ((appData && appData.extras) || []).filter((x) => x.category === "Recuerdo");
+    const items = [];
+    raw.forEach((r) => {
+      try {
+        const obj = JSON.parse(r.value);
+        if (obj && obj.title && !obj.deleted) {
+          items.push(Object.assign({ id: r.detail, date: obj.date || r.date }, obj));
+        }
+      } catch {}
+    });
+    items.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+
+    const cntBadge = document.getElementById("mem-count-badge");
+    if (cntBadge) cntBadge.textContent = items.length + (items.length === 1 ? " recuerdo" : " recuerdos");
+
+    const wall = document.getElementById("mem-wall");
+    if (!wall) return;
+    if (!items.length) {
+      wall.innerHTML = '<div class="muted-note" style="grid-column:1/-1;">Guardad aquí vuestro primer recuerdo feliz: qué hicisteis, cuándo fue, cómo os sentisteis y una foto si tenéis.</div>';
+      return;
+    }
+    wall.innerHTML = "";
+    items.forEach((m) => {
+      const card = document.createElement("div");
+      card.className = "mem-card";
+      const feelsHtml = (m.feelings || []).map((f) => '<span class="mem-feel-pill">' + esc(f) + '</span>').join(" ");
+      card.innerHTML =
+        (m.photo ? '<img class="mem-card-img" src="' + m.photo + '" alt="' + esc(m.title) + '" />' : '') +
+        '<div class="mem-card-body">' +
+          '<div class="row-between">' +
+            '<span class="badge badge-soft">📅 ' + esc(m.date) + '</span>' +
+            '<span class="grat-foot">Por ' + esc(m.who || "Sara y Martxe") + '</span>' +
+          '</div>' +
+          '<div class="mem-card-title">' + esc(m.title) + '</div>' +
+          (feelsHtml ? '<div class="chip-grid">' + feelsHtml + '</div>' : '') +
+          '<div class="mem-card-story">' + esc(m.story) + '</div>' +
+        '</div>';
+      const imgEl = card.querySelector(".mem-card-img");
+      if (imgEl) {
+        imgEl.onclick = () => openPhotoModal(m.photo, m.title + " · " + m.date);
+      }
+      wall.appendChild(card);
+    });
   }
 
   function renderBuzon() {
@@ -740,7 +871,7 @@
   }
 
   function renderTreguaContent() {
-    const c = (appData && appData.config) || {};
+    const c = Object.assign({}, DEFAULT_TREGUA_CONFIG, (appData && appData.config) || {});
     const n = names();
     document.getElementById("tr-orange-txt").textContent =
       (c.zona_previa || "Aplica las líneas rojas también antes de que estalle la discusión.") +
@@ -759,46 +890,90 @@
 
     const wins = ((appData && appData.extras) || []).filter((x) => x.category === "Tregua").length;
     document.getElementById("tregua-pauses-cnt").textContent = wins + (wins === 1 ? " pausa segura cumplida" : " pausas seguras cumplidas");
-    updateReturnClock(30);
+    if (!ttRunning) updateTreguaIdleUI();
   }
 
   // =========================================================================
-  // Timers (Tregua 20+10 & Conversation 3m / 10m)
+  // Timers (Tregua flexible 30+ min & Conversation 3m / 10m)
   // =========================================================================
   let ttTimer = null;
   let ttEndMs = 0;
+  let ttTotalMins = 30;
+  let ttRunning = false;
+
+  function formatTimeAt(msEpoch) {
+    const d = new Date(msEpoch);
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
 
   function updateReturnClock(minsFromNow) {
-    const d = new Date(Date.now() + minsFromNow * 60000);
-    const hhmm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    const hhmm = formatTimeAt(Date.now() + minsFromNow * 60000);
     document.getElementById("tt-return-time").textContent = "Vuelta pactada: " + hhmm;
     return hhmm;
   }
 
+  function updateTreguaIdleUI() {
+    const calmMins = Math.max(20, ttTotalMins - 10);
+    document.getElementById("tt-clock").textContent = String(ttTotalMins).padStart(2, "0") + ":00";
+    document.getElementById("tt-dur-pill").textContent = ttTotalMins + " min";
+    document.getElementById("tt-phase-badge").textContent = "Regla " + calmMins + " + 10 min";
+    document.getElementById("tt-cue").textContent = "Primeros " + calmMins + " min: calma el cuerpo sin rumiar la discusión. Últimos 10 min: autocrítica y reflexión para volver bien.";
+    document.getElementById("btn-tt-start").textContent = "▶ Iniciar pausa (" + ttTotalMins + " min)";
+    document.getElementById("btn-tt-m10").disabled = ttTotalMins <= 30;
+    updateReturnClock(ttTotalMins);
+  }
+
+  function adjustTreguaMins(delta) {
+    if (!ttRunning) {
+      ttTotalMins = Math.min(180, Math.max(30, ttTotalMins + delta));
+      updateTreguaIdleUI();
+    } else {
+      const nextTotal = Math.min(180, Math.max(30, ttTotalMins + delta));
+      const applied = nextTotal - ttTotalMins;
+      if (applied === 0) return;
+      const newEnd = ttEndMs + applied * 60000;
+      if (newEnd - Date.now() < 60000) {
+        showToast("Queda menos de 1 minuto para terminar");
+        return;
+      }
+      ttTotalMins = nextTotal;
+      ttEndMs = newEnd;
+      const newBack = formatTimeAt(ttEndMs);
+      document.getElementById("tt-dur-pill").textContent = ttTotalMins + " min";
+      document.getElementById("tt-return-time").textContent = "Vuelta pactada: " + newBack;
+      document.getElementById("btn-tt-m10").disabled = ttTotalMins <= 30;
+      showToast((applied > 0 ? "⏱️ Pausa ampliada +" + applied : "⏱️ Pausa ajustada " + applied) + " min · Vuelta: " + newBack);
+    }
+  }
+
   function startTreguaTimer() {
     clearInterval(ttTimer);
-    ttEndMs = Date.now() + 30 * 60 * 1000;
-    const back = updateReturnClock(30);
+    ttRunning = true;
+    ttEndMs = Date.now() + ttTotalMins * 60 * 1000;
+    document.getElementById("tt-return-time").textContent = "Vuelta pactada: " + formatTimeAt(ttEndMs);
     document.getElementById("btn-tt-start").classList.add("hidden");
     document.getElementById("btn-tt-stop").classList.remove("hidden");
     playGentleBell();
 
-    let notified20 = false;
+    let notifiedReflect = false;
     const tick = () => {
       const rem = Math.max(0, (ttEndMs - Date.now()) / 1000);
       const m = String(Math.floor(rem / 60)).padStart(2, "0");
       const s = String(Math.floor(rem % 60)).padStart(2, "0");
       document.getElementById("tt-clock").textContent = m + ":" + s;
+      const back = formatTimeAt(ttEndMs);
+      const calmMins = Math.max(20, ttTotalMins - 10);
 
       if (rem > 600) {
-        document.getElementById("tt-phase-badge").textContent = "Fase 1 · Calma corporal (20 min)";
+        document.getElementById("tt-phase-badge").textContent = "Fase 1 · Calma corporal (" + calmMins + " min)";
         document.getElementById("tt-cue").textContent = "NO rumies la discusión ahora. Respira lento, bebe agua, camina o escucha música hasta bajar pulsaciones.";
       } else if (rem > 0) {
-        if (!notified20) { notified20 = true; playGentleBell(); }
+        if (!notifiedReflect) { notifiedReflect = true; playGentleBell(); }
         document.getElementById("tt-phase-badge").textContent = "Fase 2 · Reflexión y autocrítica (10 min)";
         document.getElementById("tt-cue").textContent = "Ya con el cuerpo calmado: ¿qué podría haber dicho más suave? ¿Qué necesito pedir con cariño al volver a las " + back + "?";
       } else {
         clearInterval(ttTimer);
+        ttRunning = false;
         document.getElementById("tt-phase-badge").textContent = "✨ Pausa completada";
         document.getElementById("tt-cue").textContent = "Volved con tono suave, recordando que os queréis y sois equipo.";
         document.getElementById("btn-tt-start").classList.remove("hidden");
@@ -812,10 +987,11 @@
 
   function stopTreguaTimer() {
     clearInterval(ttTimer);
-    document.getElementById("tt-clock").textContent = "30:00";
-    document.getElementById("tt-phase-badge").textContent = "Regla 20 + 10 min";
+    ttRunning = false;
+    ttTotalMins = 30;
     document.getElementById("btn-tt-start").classList.remove("hidden");
     document.getElementById("btn-tt-stop").classList.add("hidden");
+    updateTreguaIdleUI();
   }
 
   let ctTimer = null;
@@ -945,6 +1121,12 @@
       showSetup("");
     };
 
+    // Photo lightbox modal
+    document.getElementById("btn-close-photo").onclick = () => document.getElementById("photo-modal").classList.add("hidden");
+    document.getElementById("photo-modal").onclick = (e) => {
+      if (e.target.id === "photo-modal") document.getElementById("photo-modal").classList.add("hidden");
+    };
+
     // Tregua Modal
     ["btn-top-tregua", "sb-tregua", "btn-hero-tregua"].forEach((id) => {
       document.getElementById(id).onclick = () => {
@@ -962,12 +1144,16 @@
         document.getElementById("tregua-modal").classList.add("hidden");
       }
     };
+    document.getElementById("btn-tt-m10").onclick = () => adjustTreguaMins(-10);
+    document.getElementById("btn-tt-p10").onclick = () => adjustTreguaMins(10);
+    document.getElementById("btn-tt-p15").onclick = () => adjustTreguaMins(15);
     document.getElementById("btn-tt-start").onclick = startTreguaTimer;
     document.getElementById("btn-tt-stop").onclick = stopTreguaTimer;
     document.getElementById("btn-tt-wa").onclick = () => {
-      const back = updateReturnClock(30);
-      const msg = names().safeWord + " 💛 Me tomo 30 min de pausa para calmar el cuerpo y reflexionar porque te quiero y quiero que resolvamos bien. Volvemos a las " + back + ".";
-      if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => showToast("📲 Aviso de pausa copiado para WhatsApp"));
+      const back = ttRunning ? formatTimeAt(ttEndMs) : updateReturnClock(ttTotalMins);
+      const minsLbl = ttTotalMins;
+      const msg = names().safeWord + " 💜 Me tomo " + minsLbl + " min de pausa para calmar el cuerpo y reflexionar porque te quiero y quiero que resolvamos bien. Volvemos a las " + back + ".";
+      if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => showToast("📲 Aviso de pausa (" + minsLbl + " min) copiado para WhatsApp"));
       else window.prompt("Copia este mensaje:", msg);
     };
     document.getElementById("btn-log-tregua-win").onclick = async () => {
@@ -975,7 +1161,7 @@
       try {
         const now = new Date();
         const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-        appData = await apiPost({ action: "saveExtra", date: todayKey(), category: "Tregua", detail: hhmm, value: "Pausa segura cumplida · " + currentName() });
+        appData = await apiPost({ action: "saveExtra", date: todayKey(), category: "Tregua", detail: hhmm, value: "Pausa segura (" + ttTotalMins + " min) cumplida · " + currentName() });
         setSync("", "Sincronizado");
         showToast("🛡️ ¡Gran trabajo de equipo! Pausa registrada.");
         renderTreguaContent();
@@ -983,7 +1169,8 @@
     };
 
     // Hero shortcuts & Botiquin
-    document.getElementById("btn-hero-grat").onclick = () => switchTab("gratitud");
+    document.getElementById("btn-hero-grat").onclick = () => { switchTab("gratitud"); switchGratSub("muro"); };
+    document.getElementById("btn-hero-mem").onclick = () => { switchTab("gratitud"); switchGratSub("recuerdos"); };
     document.getElementById("btn-random-botiquin").onclick = () => {
       const grats = (appData && appData.gratitudes) || [];
       if (!grats.length) return;
@@ -1018,6 +1205,11 @@
       } catch (err) { setSync("error", err.message); }
     };
 
+    // Gratitude & Memories sub-tabs
+    document.querySelectorAll("#grat-sub-bar .sub-pill").forEach((b) => {
+      b.onclick = () => switchGratSub(b.dataset.gsub);
+    });
+
     // Gratitude Wall
     document.querySelectorAll("#grat-kind-chips .chip").forEach((b) => {
       b.onclick = () => {
@@ -1027,13 +1219,82 @@
     });
     document.getElementById("btn-save-grat").onclick = async () => {
       const txt = document.getElementById("grat-text").value.trim();
-      if (!txt) { showToast("Escribe un detalle bonito primero 💛"); return; }
+      if (!txt) { showToast("Escribe un detalle bonito primero 💜"); return; }
       setSync("saving", "Guardando en el muro...");
       try {
         appData = await apiPost({ action: "addGratitude", date: todayKey(), from: currentName(), to: partnerName(), kind: gratKind, text: txt });
         document.getElementById("grat-text").value = "";
         setSync("", "Sincronizado");
-        showToast("💛 ¡Añadido a vuestro muro!");
+        showToast("💜 ¡Añadido a vuestro muro!");
+        renderAll();
+      } catch (err) { setSync("error", err.message); }
+    };
+
+    // Happy Memories photo picker & form
+    const photoInp = document.getElementById("mem-photo");
+    const clearPhotoBtn = document.getElementById("btn-mem-clear-photo");
+    const prevWrap = document.getElementById("mem-photo-preview-wrap");
+    const prevImg = document.getElementById("mem-photo-preview");
+
+    function resetMemPhoto() {
+      pendingMemPhotoData = "";
+      photoInp.value = "";
+      prevImg.src = "";
+      prevWrap.classList.add("hidden");
+      clearPhotoBtn.classList.add("hidden");
+    }
+
+    clearPhotoBtn.onclick = resetMemPhoto;
+    photoInp.onchange = async () => {
+      const file = photoInp.files && photoInp.files[0];
+      if (!file) { resetMemPhoto(); return; }
+      try {
+        showToast("📷 Preparando foto...");
+        pendingMemPhotoData = await compressPhotoFile(file);
+        prevImg.src = pendingMemPhotoData;
+        prevWrap.classList.remove("hidden");
+        clearPhotoBtn.classList.remove("hidden");
+        showToast("📷 Foto lista para guardar");
+      } catch (err) {
+        resetMemPhoto();
+        showToast(err.message || "No se pudo cargar la foto");
+      }
+    };
+
+    document.getElementById("memory-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("mem-title").value.trim();
+      const date = document.getElementById("mem-date").value || todayKey();
+      const story = document.getElementById("mem-story").value.trim();
+      const customFeel = document.getElementById("mem-feel-custom").value.trim();
+      if (!title || !story) { showToast("Escribe el título y qué os gustó del momento"); return; }
+
+      const feels = selectedMemFeels.slice();
+      if (customFeel) feels.push("💫 " + customFeel);
+      const payloadObj = {
+        title: title,
+        date: date,
+        feelings: feels,
+        story: story,
+        who: currentName(),
+        photo: pendingMemPhotoData || ""
+      };
+      const valStr = JSON.stringify(payloadObj);
+      setSync("saving", "Guardando recuerdo...");
+      try {
+        appData = await apiPost({
+          action: "saveExtra",
+          date: date,
+          category: "Recuerdo",
+          detail: "mem-" + Date.now(),
+          value: valStr
+        });
+        e.target.reset();
+        document.getElementById("mem-date").value = todayKey();
+        selectedMemFeels = [];
+        resetMemPhoto();
+        setSync("", "Sincronizado");
+        showToast("🌌 ¡Recuerdo feliz guardado!");
         renderAll();
       } catch (err) { setSync("error", err.message); }
     };
