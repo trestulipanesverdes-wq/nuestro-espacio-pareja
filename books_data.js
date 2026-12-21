@@ -8,12 +8,12 @@
   window.COMPENDIO_PDF_URL = "https://drive.google.com/file/d/11S2vbl_gizjxenXopnrpCWLx1d7DbkWP/view?usp=drivesdk";
 
   window.COMPENDIO_FILTERS = [
-    { id: "all", label: "📚 Todos (15)" },
-    { id: "tension", label: "🔥 Hay tensión" },
-    { id: "ternura", label: "💜 Falta ternura" },
-    { id: "cortisol", label: "🧠 Cortisol alto" },
-    { id: "vinculo", label: "⚓ Vínculo y apego" },
-    { id: "equipo", label: "⚖️ Equipo 50/50" }
+    { id: "all", icon: "reunion", label: "Todos (15)" },
+    { id: "tension", icon: "flame", label: "Hay tensión" },
+    { id: "ternura", icon: "recuerdos", label: "Falta ternura" },
+    { id: "cortisol", icon: "brain", label: "Cortisol alto" },
+    { id: "vinculo", icon: "anchor", label: "Vínculo y apego" },
+    { id: "equipo", icon: "scale", label: "Equipo 50/50" }
   ];
 
   window.COMPENDIO_BOOKS = [

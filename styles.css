@@ -1237,3 +1237,90 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); }
   color: var(--primary-dark);
   font-weight: 800;
 }
+
+/* Style 4 · Orgánico & Celestial SVG Icons */
+.cel-ico {
+  display: inline-block;
+  vertical-align: -0.2em;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+.cel-ico .cel-acc { stroke: var(--accent); }
+.cel-ico .cel-fill { fill: var(--accent-pale); }
+.cel-ico .cel-dot { fill: currentColor; stroke: none; }
+.cel-ico .cel-dot-acc { fill: var(--accent); stroke: none; }
+
+/* High-contrast celestial tint inside gradient / filled / dark surfaces */
+.btn-primary .cel-ico .cel-acc,
+.btn-tregua-top .cel-ico .cel-acc,
+.fab-tregua .cel-ico .cel-acc,
+.hero-couple .btn-glass .cel-ico .cel-acc,
+.hero-couple .badge-glass .cel-ico .cel-acc,
+.book-pdf-banner .cel-ico .cel-acc,
+.love-deck-card .cel-ico .cel-acc,
+.tregua-timer-card .cel-ico .cel-acc,
+.sb-btn.active .cel-ico .cel-acc,
+.sub-pill.active .cel-ico .cel-acc,
+.mode-opt.active .cel-ico .cel-acc,
+.toast .cel-ico .cel-acc {
+  stroke: currentColor;
+  opacity: 0.92;
+}
+.btn-primary .cel-ico .cel-dot-acc,
+.btn-tregua-top .cel-ico .cel-dot-acc,
+.fab-tregua .cel-ico .cel-dot-acc,
+.hero-couple .btn-glass .cel-ico .cel-dot-acc,
+.hero-couple .badge-glass .cel-ico .cel-dot-acc,
+.book-pdf-banner .cel-ico .cel-dot-acc,
+.love-deck-card .cel-ico .cel-dot-acc,
+.tregua-timer-card .cel-ico .cel-dot-acc,
+.sb-btn.active .cel-ico .cel-dot-acc,
+.sub-pill.active .cel-ico .cel-dot-acc,
+.mode-opt.active .cel-ico .cel-dot-acc,
+.toast .cel-ico .cel-dot-acc {
+  fill: currentColor;
+}
+.btn-primary .cel-ico .cel-fill,
+.btn-tregua-top .cel-ico .cel-fill,
+.fab-tregua .cel-ico .cel-fill,
+.hero-couple .btn-glass .cel-ico .cel-fill,
+.book-pdf-banner .cel-ico .cel-fill,
+.love-deck-card .cel-ico .cel-fill,
+.tregua-timer-card .cel-ico .cel-fill,
+.sb-btn.active .cel-ico .cel-fill,
+.sub-pill.active .cel-ico .cel-fill,
+.mode-opt.active .cel-ico .cel-fill {
+  fill: rgba(255, 255, 255, 0.22);
+}
+.bnav-btn .ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+}
+.sb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sub-pill,
+.btn-soft,
+.btn-primary,
+.btn-glass,
+.btn-light,
+.btn-danger,
+.btn-install,
+.cw-fam-pill,
+.cw-crumb,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.card-kicker > span:first-child,
+.g1-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+

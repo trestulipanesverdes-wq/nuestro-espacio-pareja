@@ -5,27 +5,29 @@
 (function () {
   "use strict";
 
+  function ico(name, size) { return window.celIcon ? window.celIcon(name, size || 16) : ""; }
+
   const STORAGE_URL = "pareja_api_url";
   const STORAGE_PIN = "pareja_api_pin";
   const STORAGE_WHO = "pareja_who_role";
   const STORAGE_MODE = "pareja_night_mode";
 
   const OXYTOCIN_RITUALS = [
-    "🤗 Abrazo de 20 s",
-    "🚪 Regla 2 min al llegar",
-    "💋 Beso de 6 s",
-    "😂 Risa compartida",
-    "☕ 15 min sin consejos",
-    "💜 Gesto de cariño"
+    { val: "Abrazo de 20 s", icon: "heart_duo" },
+    { val: "Regla 2 min al llegar", icon: "home" },
+    { val: "Beso de 6 s", icon: "recuerdos" },
+    { val: "Risa compartida", icon: "spark" },
+    { val: "15 min sin consejos", icon: "coffee" },
+    { val: "Gesto de cariño", icon: "recuerdos" }
   ];
 
   const MEMORY_FEELINGS = [
-    "🥰 En paz",
-    "😂 Muchas risas",
-    "💜 Muy unidos",
-    "✨ Ilusionados",
-    "🤗 Cuidados",
-    "🌊 Relajados"
+    { val: "En paz", icon: "recuerdos" },
+    { val: "Muchas risas", icon: "spark" },
+    { val: "Muy unidos", icon: "heart_duo" },
+    { val: "Ilusionados", icon: "hoy" },
+    { val: "Cuidados", icon: "leaf" },
+    { val: "Relajados", icon: "wave" }
   ];
 
   const LOVE_CARDS = [
@@ -84,7 +86,7 @@
   let selectedRituals = [];
   let selectedMemFeels = [];
   let pendingMemPhotoData = "";
-  let gratKind = "✨ Me gustó hoy";
+  let gratKind = "Me gustó hoy";
   let cardFilter = "all";
   let cardIdx = 0;
   let dateDurFilter = "all";
@@ -198,10 +200,10 @@
       meta: { sheetUrl: "", guides: [] },
       config: Object.assign({}, DEFAULT_TREGUA_CONFIG),
       pulses: [
-        { date: todayKey(), who: "Sara", clima: 8, seguridad: 8, ternura: 8, estres: 5, rituals: "🤗 Abrazo de 20 s", note: "Vista previa interactiva" }
+        { date: todayKey(), who: "Sara", clima: 8, seguridad: 8, ternura: 8, estres: 5, rituals: "Abrazo de 20 s", note: "Vista previa interactiva" }
       ],
       gratitudes: [
-        { date: todayKey(), from: "Sara y Martxe", to: "Ambos", kind: "✨ Me gustó hoy", text: "Conecta vuestro enlace de Google Drive en Ajustes para sincronizar vuestros recuerdos, acuerdos y guías en ambos móviles." }
+        { date: todayKey(), from: "Sara y Martxe", to: "Ambos", kind: "Me gustó hoy", text: "Conecta vuestro enlace de Google Drive en Ajustes para sincronizar vuestros recuerdos, acuerdos y guías en ambos móviles." }
       ],
       buzon: [],
       agreements: [
@@ -333,7 +335,7 @@
     if (meta) meta.setAttribute("content", isNight ? "#111221" : "#3B3A8C");
     ["btn-night-toggle", "sb-night"].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) el.textContent = isNight ? "☀️" : "🌙";
+      if (el) el.innerHTML = isNight ? ico("sun", id === "sb-night" ? 21 : 18) : ico("noche", id === "sb-night" ? 21 : 18);
     });
     document.querySelectorAll(".mode-opt").forEach((el) => {
       el.classList.toggle("active", el.dataset.mode === (isNight ? "night" : "day"));
@@ -409,8 +411,8 @@
     document.getElementById("lbl-lp-a-feel").textContent = "3. Qué emoción tierna siente " + n.a + " debajo";
     document.getElementById("lbl-lp-b-act").textContent = "4. Qué hace " + n.b + " en respuesta";
     document.getElementById("lbl-lp-b-feel").textContent = "5. Qué emoción tierna siente " + n.b + " debajo";
-    document.getElementById("lbl-mt-ga").textContent = "💜 3 agradecimientos de " + n.a;
-    document.getElementById("lbl-mt-gb").textContent = "💜 3 agradecimientos de " + n.b;
+    document.getElementById("lbl-mt-ga").innerHTML = ico("recuerdos", 15) + " 3 agradecimientos de " + esc(n.a);
+    document.getElementById("lbl-mt-gb").innerHTML = ico("recuerdos", 15) + " 3 agradecimientos de " + esc(n.b);
   }
 
   function renderAll() {
@@ -450,7 +452,7 @@
     // Turn 50/50 (even/odd ISO week)
     const wk = getISOWeekNum();
     const turnOwner = wk % 2 === 0 ? n.a : n.b;
-    document.getElementById("hoy-turn-badge").textContent = "⚖️ Turno: " + turnOwner;
+    document.getElementById("hoy-turn-badge").innerHTML = ico("scale", 14) + " Turno: " + esc(turnOwner);
     document.getElementById("turn-who-txt").textContent = turnOwner + " propone el micro-plan agradable y recuerda la reunión";
     document.getElementById("turn-week-num").textContent = "Sem. " + wk + (wk % 2 === 0 ? " (Par)" : " (Impar)");
 
@@ -468,11 +470,11 @@
     OXYTOCIN_RITUALS.forEach((r) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "chip" + (selectedRituals.includes(r) ? " active" : "");
-      btn.textContent = r;
+      btn.className = "chip" + (selectedRituals.includes(r.val) ? " active" : "");
+      btn.innerHTML = ico(r.icon, 14) + " " + esc(r.val);
       btn.onclick = () => {
-        if (selectedRituals.includes(r)) selectedRituals = selectedRituals.filter((x) => x !== r);
-        else selectedRituals.push(r);
+        if (selectedRituals.includes(r.val)) selectedRituals = selectedRituals.filter((x) => x !== r.val);
+        else selectedRituals.push(r.val);
         renderHoy();
       };
       oxBox.appendChild(btn);
@@ -523,7 +525,7 @@
 
     listBox.innerHTML = recent.slice().reverse().slice(0, 5).map((p) =>
       '<div class="pr-item">' +
-        '<div class="pr-head"><span>' + esc(p.who) + ' · ' + esc(p.date) + '</span><span>🤝 ' + p.clima + ' · 🛡️ ' + p.seguridad + ' · 💜 ' + p.ternura + ' · 🌪️ ' + p.estres + '</span></div>' +
+        '<div class="pr-head"><span>' + esc(p.who) + ' · ' + esc(p.date) + '</span><span>' + ico('heart_duo', 13) + ' ' + p.clima + ' · ' + ico('tregua', 13) + ' ' + p.seguridad + ' · ' + ico('recuerdos', 13) + ' ' + p.ternura + ' · ' + ico('spiral', 13) + ' ' + p.estres + '</span></div>' +
         (p.rituals ? '<div style="font-size:11.5px;color:var(--ok);">' + esc(p.rituals) + '</div>' : '') +
         (p.note ? '<div style="margin-top:2px;">' + esc(p.note) + '</div>' : '') +
       '</div>'
@@ -554,11 +556,11 @@
     MEMORY_FEELINGS.forEach((f) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "chip" + (selectedMemFeels.includes(f) ? " active" : "");
-      btn.textContent = f;
+      btn.className = "chip" + (selectedMemFeels.includes(f.val) ? " active" : "");
+      btn.innerHTML = ico(f.icon, 14) + " " + esc(f.val);
       btn.onclick = () => {
-        if (selectedMemFeels.includes(f)) selectedMemFeels = selectedMemFeels.filter((x) => x !== f);
-        else selectedMemFeels.push(f);
+        if (selectedMemFeels.includes(f.val)) selectedMemFeels = selectedMemFeels.filter((x) => x !== f.val);
+        else selectedMemFeels.push(f.val);
         renderMemoryFeelChips();
       };
       box.appendChild(btn);
@@ -639,7 +641,7 @@
         (m.photo ? '<img class="mem-card-img" src="' + m.photo + '" alt="' + esc(m.title) + '" />' : '') +
         '<div class="mem-card-body">' +
           '<div class="row-between">' +
-            '<span class="badge badge-soft">📅 ' + esc(m.date) + '</span>' +
+            '<span class="badge badge-soft">' + ico('calendar', 13) + ' ' + esc(m.date) + '</span>' +
             '<span class="grat-foot">Por ' + esc(m.who || "Sara y Martxe") + '</span>' +
           '</div>' +
           '<div class="mem-card-title">' + esc(m.title) + '</div>' +
@@ -660,7 +662,7 @@
     document.getElementById("buzon-cnt").textContent = pend.length + (pend.length === 1 ? " pendiente" : " pendientes");
     const box = document.getElementById("buzon-list");
     if (!list.length) {
-      box.innerHTML = '<div class="muted-note" style="text-align:center;">Buzón despejado ✨</div>';
+      box.innerHTML = '<div class="muted-note" style="text-align:center;">Buzón despejado ' + ico('spark', 14) + '</div>';
       return;
     }
     box.innerHTML = "";
@@ -706,21 +708,21 @@
           '</div>' +
           '<h3 style="font-size:16.5px;font-weight:800;margin-top:8px;">' + esc(a.title) + '</h3>' +
           '<div class="ag-grid">' +
-            '<div class="ag-box"><strong>✅ Plan A (Acuerdo exacto)</strong>' + esc(a.planA) + '</div>' +
-            '<div class="ag-box"><strong>🌙 Plan B (Días agotados)</strong>' + esc(a.planB || "—") + '</div>' +
-            '<div class="ag-box"><strong>🚫 Fuera de debate</strong>' + esc(a.offLimits || "—") + '</div>' +
-            '<div class="ag-box"><strong>🩹 Cláusula de tropiezo</strong>' + esc(a.slipClause || "—") + '</div>' +
+            '<div class="ag-box"><strong>' + ico('check', 14) + ' Plan A (Acuerdo exacto)</strong>' + esc(a.planA) + '</div>' +
+            '<div class="ag-box"><strong>' + ico('noche', 14) + ' Plan B (Días agotados)</strong>' + esc(a.planB || "—") + '</div>' +
+            '<div class="ag-box"><strong>' + ico('lock', 14) + ' Fuera de debate</strong>' + esc(a.offLimits || "—") + '</div>' +
+            '<div class="ag-box"><strong>' + ico('bandaid', 14) + ' Cláusula de tropiezo</strong>' + esc(a.slipClause || "—") + '</div>' +
           '</div>' +
           '<div class="row-between">' +
             '<span style="font-size:11.5px;color:var(--muted);">Confirmado en frío 24h: <strong>' + esc(a.confirmed) + '</strong></span>' +
-            '<button type="button" class="btn-soft">🏆 Pasar a Bucle Superado</button>' +
+            '<button type="button" class="btn-soft">' + ico('trophy', 15) + ' Pasar a Bucle Superado</button>' +
           '</div>';
         card.querySelector("button").onclick = async () => {
           setSync("saving", "Actualizando acuerdo...");
           try {
             appData = await apiPost({ action: "updateAgreement", row: a.row, status: "Superado" });
             setSync("", "Sincronizado");
-            showToast("🏆 ¡Consolidado como bucle superado!");
+            showToast("¡Consolidado como bucle superado!");
             renderAll();
           } catch (err) { setSync("error", err.message); }
         };
@@ -734,7 +736,7 @@
       wonBox.innerHTML = '<div class="muted-note">Cuando consolidéis un acuerdo tras su revisión, aparecerá aquí como prueba de vuestro avance.</div>';
     } else {
       wonBox.innerHTML = won.map((a) =>
-        '<div class="item-row"><div><strong>🏆 ' + esc(a.title) + '</strong><div style="font-size:12px;color:var(--muted);margin-top:2px;">' + esc(a.planA) + '</div></div></div>'
+        '<div class="item-row"><div><strong>' + ico('trophy', 15) + ' ' + esc(a.title) + '</strong><div style="font-size:12px;color:var(--muted);margin-top:2px;">' + esc(a.planA) + '</div></div></div>'
       ).join("");
     }
   }
@@ -759,8 +761,8 @@
             '<span style="font-size:11px;color:var(--muted);">' + esc(p.guide) + '</span>' +
           '</div>' +
           '<div style="font-size:13px;font-weight:700;">' + esc(p.exercise) + '</div>' +
-          '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">✨ Hábito: ' + esc(p.habit) + '</div>' +
-          (p.note ? '<div style="font-size:11.5px;color:var(--ok);margin-top:3px;">📝 ' + esc(p.note) + '</div>' : '') +
+          '<div style="font-size:11.5px;color:var(--muted);margin-top:2px;">' + ico('spark', 13) + ' Hábito: ' + esc(p.habit) + '</div>' +
+          (p.note ? '<div style="font-size:11.5px;color:var(--ok);margin-top:3px;">' + ico('feather', 13) + ' ' + esc(p.note) + '</div>' : '') +
         '</div>' +
         '<button type="button" class="btn-soft">' + (isDone ? "✓ Hecho" : "Marcar hecho") + '</button>';
       row.querySelector("button").onclick = async () => {
@@ -768,7 +770,7 @@
         try {
           appData = await apiPost({ action: "updateWeekPlan", row: p.row, status: isDone ? "En curso" : "✓ Hecho" });
           setSync("", "Sincronizado");
-          showToast(isDone ? "Semana marcada en curso" : "🎉 ¡Ejercicio semanal completado!");
+          showToast(isDone ? "Semana marcada en curso" : "¡Ejercicio semanal completado!");
           renderAll();
         } catch (err) { setSync("error", err.message); }
       };
@@ -801,7 +803,7 @@
       btn.type = "button";
       btn.className = "date-tile" + (isDone ? " done" : "");
       const durLbl = d.dur === "10" ? "10–20m" : d.dur === "30" ? "30–60m" : "1–3h";
-      btn.innerHTML = '<span>' + (isDone ? "✅" : "⬜") + '</span><span style="flex:1;">' + esc(d.text) + '</span><span class="badge badge-soft">' + durLbl + '</span>';
+      btn.innerHTML = '<span>' + (isDone ? ico('check', 16) : ico('ejercicios', 16)) + '</span><span style="flex:1;">' + esc(d.text) + '</span><span class="badge badge-soft">' + durLbl + '</span>';
       btn.onclick = async () => {
         if (doneSet.has(d.id)) doneSet.delete(d.id);
         else doneSet.add(d.id);
@@ -837,10 +839,10 @@
     } else {
       mBox.innerHTML = meetings.slice(0, 6).map((m) =>
         '<div class="item-row"><div style="flex:1;">' +
-          '<div style="font-size:11.5px;font-weight:800;color:var(--primary);">📅 ' + esc(m.date) + '</div>' +
-          (m.wentWell ? '<div style="font-size:12.5px;margin-top:3px;">☀️ <strong>Bien:</strong> ' + esc(m.wentWell) + '</div>' : '') +
-          (m.topic ? '<div style="font-size:12.5px;">🗣️ <strong>Tema:</strong> ' + esc(m.topic) + '</div>' : '') +
-          (m.plan ? '<div style="font-size:12.5px;color:var(--ok);">🌿 <strong>Micro-plan:</strong> ' + esc(m.plan) + '</div>' : '') +
+          '<div style="font-size:11.5px;font-weight:800;color:var(--primary);">' + ico('calendar', 13) + ' ' + esc(m.date) + '</div>' +
+          (m.wentWell ? '<div style="font-size:12.5px;margin-top:3px;">' + ico('sun', 13) + ' <strong>Bien:</strong> ' + esc(m.wentWell) + '</div>' : '') +
+          (m.topic ? '<div style="font-size:12.5px;">' + ico('dialogo', 13) + ' <strong>Tema:</strong> ' + esc(m.topic) + '</div>' : '') +
+          (m.plan ? '<div style="font-size:12.5px;color:var(--ok);">' + ico('leaf', 13) + ' <strong>Micro-plan:</strong> ' + esc(m.plan) + '</div>' : '') +
         '</div></div>'
       ).join("");
     }
@@ -855,7 +857,7 @@
     const hasCompendio = rawGuides.some((g) => String(g.url || "").includes("11S2vbl_gizjxenXopnrpCWLx1d7DbkWP"));
     const guides = hasCompendio
       ? rawGuides
-      : [{ title: "📕 13 · Compendio Amplio y Ejercicios de los 15 Libros (PDF · 17 págs.)", url: compPdfUrl, featured: true }].concat(rawGuides);
+      : [{ title: "13 · Compendio Amplio y Ejercicios de los 15 Libros (PDF · 17 págs.)", url: compPdfUrl, featured: true }].concat(rawGuides);
 
     gBox.innerHTML = guides.map((g) =>
       '<a class="guide-link' + (g.featured ? ' featured' : '') + '" href="' + esc(g.url) + '" target="_blank" rel="noopener"><span>' + esc(g.title) + '</span><span>↗</span></a>'
@@ -916,7 +918,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "sub-pill" + (bookFilter === f.id ? " active" : "");
-        btn.textContent = f.label;
+        btn.innerHTML = ico(f.icon || "reunion", 14) + " " + esc(f.label);
         btn.onclick = () => {
           bookFilter = f.id;
           renderBooksLibrary();
@@ -1006,18 +1008,18 @@
         body.innerHTML =
           '<p class="book-idea"><strong>Idea central:</strong> ' + esc(bk.idea) + '</p>' +
           '<div class="book-keys-box">' +
-            '<strong>🔑 Herramientas y claves prácticas</strong>' +
+            '<strong>' + ico('key', 14) + ' Herramientas y claves prácticas</strong>' +
             '<ul>' + keysHtml + '</ul>' +
           '</div>' +
-          '<div class="book-rule"><strong>💜 Regla de oro:</strong> ' + esc(bk.rule) + '</div>' +
+          '<div class="book-rule"><strong>' + ico('recuerdos', 14) + ' Regla de oro:</strong> ' + esc(bk.rule) + '</div>' +
           '<form class="book-exercise">' +
             '<div class="book-ex-head">' +
-              '<strong>✍️ ' + esc(bk.exerciseTitle) + '</strong>' +
+              '<strong>' + ico('feather', 14) + ' ' + esc(bk.exerciseTitle) + '</strong>' +
               savedMetaHtml +
             '</div>' +
             '<p class="book-ex-intro">' + esc(bk.exerciseIntro) + '</p>' +
             fieldsHtml +
-            '<button type="submit" class="btn-primary">💾 Guardar ejercicio en Drive</button>' +
+            '<button type="submit" class="btn-primary">' + ico('save', 15) + ' Guardar ejercicio en Drive</button>' +
           '</form>';
 
         const exForm = body.querySelector("form.book-exercise");
@@ -1042,7 +1044,7 @@
               value: JSON.stringify(payload)
             });
             setSync("", "Sincronizado");
-            showToast("📖 Ejercicio del Libro " + bk.num + " guardado en Drive");
+            showToast("Ejercicio del Libro " + bk.num + " guardado en Drive");
             renderBooksLibrary();
           } catch (err) {
             setSync("error", err.message);
@@ -1083,8 +1085,8 @@
     if (cntEl) cntEl.textContent = extraRules.length + (extraRules.length === 1 ? " añadido" : " añadidos");
     const scSel = document.getElementById("tr-rule-scope");
     if (scSel && scSel.options.length >= 3) {
-      scSel.options[1].textContent = "💜 Compromiso de " + n.a;
-      scSel.options[2].textContent = "💙 Compromiso de " + n.b;
+      scSel.options[1].textContent = "Compromiso de " + n.a;
+      scSel.options[2].textContent = "Compromiso de " + n.b;
     }
     const rList = document.getElementById("tr-extra-rules-list");
     if (rList) {
@@ -1093,7 +1095,7 @@
       } else {
         rList.innerHTML = extraRules.map((r) => {
           const scopeLbl = r.detail === "A" ? "Compromiso de " + n.a : r.detail === "B" ? "Compromiso de " + n.b : "Regla común";
-          return '<div class="g1-rule-item"><span class="g1-rule-meta">🔒 ' + esc(scopeLbl) + " · " + esc(r.date) + '</span><div>' + esc(r.value) + "</div></div>";
+          return '<div class="g1-rule-item"><span class="g1-rule-meta">' + ico('lock', 12) + ' ' + esc(scopeLbl) + " · " + esc(r.date) + '</span><div>' + esc(r.value) + "</div></div>";
         }).join("");
       }
     }
@@ -1143,7 +1145,7 @@
 
   function copyText(text, toastMsg) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => showToast(toastMsg || "📋 Copiado")).catch(() => window.prompt("Copia este texto:", text));
+      navigator.clipboard.writeText(text).then(() => showToast(toastMsg || "Copiado")).catch(() => window.prompt("Copia este texto:", text));
     } else {
       window.prompt("Copia este texto:", text);
     }
@@ -1159,7 +1161,7 @@
         b.type = "button";
         b.className = "g1-repair-btn";
         b.textContent = "«" + phrase + "»";
-        b.onclick = () => copyText(phrase, "🩹 Frase de reparación copiada");
+        b.onclick = () => copyText(phrase, "Frase de reparación copiada");
         repBox.appendChild(b);
       });
     }
@@ -1178,8 +1180,8 @@
       });
       const cur = FOUR_HORSEMEN[curHorseIdx] || FOUR_HORSEMEN[0];
       hCard.innerHTML =
-        '<div class="g1-h-bad"><strong>⚠️ Cómo suena en el bucle:</strong> ' + esc(cur.sounds) + "</div>" +
-        '<div class="g1-h-ok"><strong>🛡️ Antídoto inmediato:</strong> ' + esc(cur.antidote) + "</div>";
+        '<div class="g1-h-bad"><strong>' + ico('warning', 14) + ' Cómo suena en el bucle:</strong> ' + esc(cur.sounds) + "</div>" +
+        '<div class="g1-h-ok"><strong>' + ico('tregua', 14) + ' Antídoto inmediato:</strong> ' + esc(cur.antidote) + "</div>";
     }
   }
 
@@ -1232,7 +1234,7 @@
       document.getElementById("tt-dur-pill").textContent = ttTotalMins + " min";
       document.getElementById("tt-return-time").textContent = "Vuelta pactada: " + newBack;
       document.getElementById("btn-tt-m10").disabled = ttTotalMins <= 30;
-      showToast((applied > 0 ? "⏱️ Pausa ampliada +" + applied : "⏱️ Pausa ajustada " + applied) + " min · Vuelta: " + newBack);
+      showToast((applied > 0 ? "Pausa ampliada +" + applied : "Pausa ajustada " + applied) + " min · Vuelta: " + newBack);
     }
   }
 
@@ -1264,7 +1266,7 @@
       } else {
         clearInterval(ttTimer);
         ttRunning = false;
-        document.getElementById("tt-phase-badge").textContent = "✨ Pausa completada";
+        document.getElementById("tt-phase-badge").innerHTML = ico("spark", 14) + " Pausa completada";
         document.getElementById("tt-cue").textContent = "Volved con tono suave, recordando que os queréis y sois equipo.";
         document.getElementById("btn-tt-start").classList.remove("hidden");
         document.getElementById("btn-tt-stop").classList.add("hidden");
@@ -1298,7 +1300,7 @@
       if (rem <= 0) {
         clearInterval(ctTimer);
         document.getElementById("btn-ct-stop").classList.add("hidden");
-        document.getElementById("ct-title").textContent = "🔔 ¡Cambio de turno!";
+        document.getElementById("ct-title").innerHTML = ico("bell", 15) + " ¡Cambio de turno!";
         playGentleBell();
       }
     };
@@ -1347,12 +1349,12 @@
         showApp();
         setSync("", "Sincronizado");
         renderAll();
-        showToast("✨ ¡Conectado con vuestro Drive!");
+        showToast("¡Conectado con vuestro Drive!");
       } catch (err) {
         showSetup(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "🔗 Conectar con nuestro Google Drive";
+        btn.innerHTML = ico("link", 15) + " Conectar con nuestro Google Drive";
       }
     };
 
@@ -1360,7 +1362,7 @@
       isDemo = true;
       showApp();
       loadData();
-      showToast("✨ Explorando en modo vista previa");
+      showToast("Explorando en modo vista previa");
     };
 
     // Nav tabs
@@ -1368,7 +1370,7 @@
       b.onclick = () => switchTab(b.dataset.tab);
     });
     document.querySelectorAll(".who-btn").forEach((b) => {
-      b.onclick = () => { setRole(b.dataset.who); showToast("👤 Ahora escribes como " + currentName()); };
+      b.onclick = () => { setRole(b.dataset.who); showToast("Ahora escribes como " + currentName()); };
     });
 
     // Night mode
@@ -1376,7 +1378,7 @@
       document.getElementById(id).onclick = () => {
         const next = document.body.getAttribute("data-mode") === "night" ? "day" : "night";
         applyNightMode(next);
-        showToast(next === "night" ? "🌙 Modo Noche chill" : "☀️ Modo Día");
+        showToast(next === "night" ? "Modo Noche chill" : "Modo Día");
       };
     });
     document.querySelectorAll(".mode-opt").forEach((b) => {
@@ -1401,7 +1403,7 @@
       const cfg = getConfig();
       const base = window.location.origin + window.location.pathname;
       const link = cfg.url ? (base + "?api=" + encodeURIComponent(cfg.url)) : base;
-      if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => showToast("📲 Enlace copiado para el móvil de tu pareja"));
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => showToast("Enlace copiado para el móvil de tu pareja"));
       else window.prompt("Copia este enlace:", link);
     };
     document.getElementById("btn-disconnect").onclick = () => {
@@ -1448,8 +1450,8 @@
     document.getElementById("btn-tt-wa").onclick = () => {
       const back = ttRunning ? formatTimeAt(ttEndMs) : updateReturnClock(ttTotalMins);
       const minsLbl = ttTotalMins;
-      const msg = names().safeWord + " 💜 Me tomo " + minsLbl + " min de pausa para calmar el cuerpo y reflexionar porque te quiero y quiero que resolvamos bien. Volvemos a las " + back + ".";
-      if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => showToast("📲 Aviso de pausa (" + minsLbl + " min) copiado para WhatsApp"));
+      const msg = names().safeWord + " — Me tomo " + minsLbl + " min de pausa para calmar el cuerpo y reflexionar porque te quiero y quiero que resolvamos bien. Volvemos a las " + back + ".";
+      if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => showToast("Aviso de pausa (" + minsLbl + " min) copiado para WhatsApp"));
       else window.prompt("Copia este mensaje:", msg);
     };
     document.getElementById("btn-log-tregua-win").onclick = async () => {
@@ -1459,7 +1461,7 @@
         const hhmm = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
         appData = await apiPost({ action: "saveExtra", date: todayKey(), category: "Tregua", detail: hhmm, value: "Pausa segura (" + ttTotalMins + " min) cumplida · " + currentName() });
         setSync("", "Sincronizado");
-        showToast("🛡️ ¡Gran trabajo de equipo! Pausa registrada.");
+        showToast("¡Gran trabajo de equipo! Pausa registrada.");
         renderTreguaContent();
       } catch (err) { setSync("error", err.message); }
     };
@@ -1476,7 +1478,7 @@
           appData = await apiPost({ action: "saveExtra", date: todayKey(), category: "ReglaSeguridad", detail: scope, value: txt });
           document.getElementById("tr-rule-text").value = "";
           setSync("", "Sincronizado");
-          showToast("🔒 Nuevo acuerdo de seguridad sumado en Drive");
+          showToast("Nuevo acuerdo de seguridad sumado en Drive");
           renderTreguaContent();
         } catch (err) { setSync("error", err.message); }
       };
@@ -1491,7 +1493,7 @@
         if (emo) parts.push("Debajo de mi enfado lo que realmente sentía era: " + emo + ".");
         if (p10) parts.push("Por mi parte reconozco que: " + p10 + ".");
         parts.push("¿Nos sentamos juntos un momento y empezamos en calma?");
-        copyText(parts.join(" "), "🧭 Frase de Regreso Suave copiada");
+        copyText(parts.join(" "), "Frase de Regreso Suave copiada");
       };
     }
 
@@ -1527,7 +1529,7 @@
         });
         document.getElementById("p-note").value = "";
         setSync("", "Sincronizado");
-        showToast("🌡️ Pulso de hoy guardado");
+        showToast("Pulso de hoy guardado");
         renderAll();
       } catch (err) { setSync("error", err.message); }
     };
@@ -1546,13 +1548,13 @@
     });
     document.getElementById("btn-save-grat").onclick = async () => {
       const txt = document.getElementById("grat-text").value.trim();
-      if (!txt) { showToast("Escribe un detalle bonito primero 💜"); return; }
+      if (!txt) { showToast("Escribe un detalle bonito primero"); return; }
       setSync("saving", "Guardando en el muro...");
       try {
         appData = await apiPost({ action: "addGratitude", date: todayKey(), from: currentName(), to: partnerName(), kind: gratKind, text: txt });
         document.getElementById("grat-text").value = "";
         setSync("", "Sincronizado");
-        showToast("💜 ¡Añadido a vuestro muro!");
+        showToast("¡Añadido a vuestro muro!");
         renderAll();
       } catch (err) { setSync("error", err.message); }
     };
@@ -1576,12 +1578,12 @@
       const file = photoInp.files && photoInp.files[0];
       if (!file) { resetMemPhoto(); return; }
       try {
-        showToast("📷 Preparando foto...");
+        showToast("Preparando foto...");
         pendingMemPhotoData = await compressPhotoFile(file);
         prevImg.src = pendingMemPhotoData;
         prevWrap.classList.remove("hidden");
         clearPhotoBtn.classList.remove("hidden");
-        showToast("📷 Foto lista para guardar");
+        showToast("Foto lista para guardar");
       } catch (err) {
         resetMemPhoto();
         showToast(err.message || "No se pudo cargar la foto");
@@ -1597,7 +1599,7 @@
       if (!title || !story) { showToast("Escribe el título y qué os gustó del momento"); return; }
 
       const feels = selectedMemFeels.slice();
-      if (customFeel) feels.push("💫 " + customFeel);
+      if (customFeel) feels.push(customFeel);
       const payloadObj = {
         title: title,
         date: date,
@@ -1621,7 +1623,7 @@
         selectedMemFeels = [];
         resetMemPhoto();
         setSync("", "Sincronizado");
-        showToast("🌌 ¡Recuerdo feliz guardado!");
+        showToast("¡Recuerdo feliz guardado!");
         renderAll();
       } catch (err) { setSync("error", err.message); }
     };
@@ -1633,7 +1635,7 @@
     document.getElementById("btn-tr-copy").onclick = () => {
       const s = buildSoftSentence();
       if (!s) { showToast("Rellena al menos un campo arriba"); return; }
-      if (navigator.clipboard) navigator.clipboard.writeText(s).then(() => showToast("📋 Frase en Inicio Suave copiada"));
+      if (navigator.clipboard) navigator.clipboard.writeText(s).then(() => showToast("Frase en Inicio Suave copiada"));
     };
     document.getElementById("btn-tr-buzon").onclick = async () => {
       const s = buildSoftSentence();
@@ -1644,13 +1646,13 @@
         ["tr-raw", "tr-emo", "tr-fact", "tr-need", "tr-ask"].forEach((id) => { document.getElementById(id).value = ""; });
         updateTranslatorPreview();
         setSync("", "Sincronizado");
-        showToast("📥 Aparcado en vuestro Buzón con Inicio Suave");
+        showToast("Aparcado en vuestro Buzón con Inicio Suave");
         renderAll();
       } catch (err) { setSync("error", err.message); }
     };
 
-    document.getElementById("btn-ct-3").onclick = () => startConvTimer(3, "🎙️ Hablante–Oyente (3 min)", "Quien escucha solo valida y resume antes de responder.");
-    document.getElementById("btn-ct-10").onclick = () => startConvTimer(10, "☕ Reductora de Estrés (10 min)", "Solo estrés externo. Cero consejos no pedidos: empatía y equipo.");
+    document.getElementById("btn-ct-3").onclick = () => startConvTimer(3, "Hablante–Oyente (3 min)", "Quien escucha solo valida y resume antes de responder.");
+    document.getElementById("btn-ct-10").onclick = () => startConvTimer(10, "Reductora de Estrés (10 min)", "Solo estrés externo. Cero consejos no pedidos: empatía y equipo.");
     document.getElementById("btn-ct-stop").onclick = () => {
       clearInterval(ctTimer);
       document.getElementById("btn-ct-stop").classList.add("hidden");
@@ -1666,7 +1668,7 @@
         appData = await apiPost({ action: "addBuzon", date: todayKey(), who: currentName(), kind: "Buzón", text: txt });
         document.getElementById("buzon-input").value = "";
         setSync("", "Sincronizado");
-        showToast("📥 Tema aparcado para hablarlo en calma");
+        showToast("Tema aparcado para hablarlo en calma");
         renderAll();
       } catch (err) { setSync("error", err.message); }
     };
@@ -1688,7 +1690,7 @@
         });
         e.target.reset();
         setSync("", "Sincronizado");
-        showToast("📜 Acuerdo añadido al Libro");
+        showToast("Acuerdo añadido al Libro");
         renderAll();
       } catch (err) { setSync("error", err.message); }
     };
@@ -1731,7 +1733,7 @@
       const pool = MICRO_DATES.filter((d) => dateDurFilter === "all" || d.dur === dateDurFilter);
       const pick = pool[Math.floor(Math.random() * pool.length)];
       const box = document.getElementById("date-roulette-box");
-      box.textContent = "✨ Propuesta sin minas: " + pick.text;
+      box.innerHTML = ico("spark", 15) + " Propuesta sin minas: " + esc(pick.text);
       box.classList.remove("hidden");
     };
 
@@ -1750,7 +1752,7 @@
       try {
         appData = await apiPost({ action: "saveExtra", date: "config", category: "CicloNegativo", detail: "Mapa", value: JSON.stringify(obj) });
         setSync("", "Sincronizado");
-        showToast("🌀 Mapa del Bucle guardado en Drive");
+        showToast("Mapa del Bucle guardado en Drive");
       } catch (err) { setSync("error", err.message); }
     };
 
@@ -1771,7 +1773,7 @@
         });
         e.target.reset();
         setSync("", "Sincronizado");
-        showToast("☕ Reunión «Estado de Nosotros» guardada");
+        showToast("Reunión «Estado de Nosotros» guardada");
         renderAll();
       } catch (err) { setSync("error", err.message); }
     };
@@ -1826,6 +1828,7 @@
 
   // Boot
   (function boot() {
+    if (window.celHydrate) window.celHydrate(document);
     applyNightMode(localStorage.getItem(STORAGE_MODE) || "day");
     wireEvents();
     if (window.CoupleWheel) window.CoupleWheel.init();

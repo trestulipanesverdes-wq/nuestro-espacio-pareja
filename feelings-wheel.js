@@ -8,7 +8,7 @@
 
   const WHEEL_3 = [
     {
-      id: "feliz", name: "Feliz", emoji: "☀️",
+      id: "feliz", name: "Feliz", icon: "sun",
       c1: "#D99B00", c2: "#EFC04A", c3: "#F8DF9B", ink1: "#FFFFFF", ink2: "#1F1A0A", ink3: "#1F1A0A",
       cue: "Bienestar, logro o cercanía. Compartirla multiplica la oxitocina y fortalece el Ratio 5:1.",
       need: "Saborearla juntos, agradecerlo en voz alta o guardarlo en vuestro muro.",
@@ -25,7 +25,7 @@
       ]
     },
     {
-      id: "sorpresa", name: "Sorpresa", emoji: "✨",
+      id: "sorpresa", name: "Sorpresa", icon: "spark",
       c1: "#0E94A8", c2: "#4CC2D4", c3: "#B4E8F0", ink1: "#FFFFFF", ink2: "#0B2429", ink3: "#0B2429",
       cue: "Algo inesperado ha abierto tu atención; conviene respirar antes de sacar conclusiones.",
       need: "Claridad, preguntar con curiosidad en vez de presuponer.",
@@ -37,7 +37,7 @@
       ]
     },
     {
-      id: "malestar", name: "Malestar", emoji: "🌫️",
+      id: "malestar", name: "Malestar", icon: "mist",
       c1: "#52657A", c2: "#879CB0", c3: "#CBD6E2", ink1: "#FFFFFF", ink2: "#141D26", ink3: "#141D26",
       cue: "Cansancio físico o saturación externa. No es contra tu pareja, es falta de batería.",
       need: "Avisar («llego con poca batería»), descansar y posponer temas densos.",
@@ -49,7 +49,7 @@
       ]
     },
     {
-      id: "miedo", name: "Miedo", emoji: "🌊",
+      id: "miedo", name: "Miedo", icon: "wave",
       c1: "#7048C6", c2: "#A080E6", c3: "#D8CAFA", ink1: "#FFFFFF", ink2: "#1B1233", ink3: "#1B1233",
       cue: "Alarma interna ante incertidumbre o temor a desconectar. Ponerle nombre exacto calma el cuerpo.",
       need: "Seguridad, palabras tranquilas, abrazo o confirmación de equipo.",
@@ -63,7 +63,7 @@
       ]
     },
     {
-      id: "ira", name: "Ira", emoji: "🔥",
+      id: "ira", name: "Ira", icon: "flame",
       c1: "#C9434F", c2: "#E57A84", c3: "#F7C2C7", ink1: "#FFFFFF", ink2: "#2C0E12", ink3: "#2C0E12",
       cue: "Suele ser la armadura de una herida, un límite o una expectativa rota debajo.",
       need: "Bajar un punto el tono, usar Inicio Suave o pedir TIEMPO para volver en calma.",
@@ -79,7 +79,7 @@
       ]
     },
     {
-      id: "asco", name: "Asco", emoji: "🌿",
+      id: "asco", name: "Asco", icon: "leaf",
       c1: "#3D8B62", c2: "#73BA94", c3: "#BEE3CF", ink1: "#FFFFFF", ink2: "#0D2418", ink3: "#0D2418",
       cue: "Rechazo hacia algo que choca con tus valores o te satura por dentro.",
       need: "Expresar tu límite con honestidad y sin desprecio hacia la persona.",
@@ -91,7 +91,7 @@
       ]
     },
     {
-      id: "tristeza", name: "Tristeza", emoji: "💧",
+      id: "tristeza", name: "Tristeza", icon: "drop",
       c1: "#2F66C7", c2: "#6998E8", c3: "#BED6FA", ink1: "#FFFFFF", ink2: "#0D1C36", ink3: "#0D1C36",
       cue: "Avisa de una herida, distancia o necesidad de cuidado que pide ternura.",
       need: "Escucha sin arreglarlo corriendo, abrazo y sentirte acompañad@.",
@@ -198,7 +198,7 @@
 
       if (isZoom) {
         svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r1 + '" fill="' + fam.c1 + '" stroke="var(--card-pure)" stroke-width="2" class="cw-slice" data-lvl="1" data-core="' + fam.id + '" />';
-        svg += '<text x="' + cx + '" y="' + (cy - 102) + '" text-anchor="middle" class="cw-lbl-core" fill="' + fam.ink1 + '" font-size="20">' + fam.emoji + " " + esc(fam.name) + "</text>";
+        svg += '<text x="' + cx + '" y="' + (cy - 102) + '" text-anchor="middle" class="cw-lbl-core" fill="' + fam.ink1 + '" font-size="20">' + esc(fam.name) + "</text>";
       } else {
         svg += '<path class="cw-slice" data-lvl="1" data-core="' + fam.id + '" d="' + arcPath(cx, cy, r0, r1, fa0 + 0.5, fa1 - 0.5) + '" fill="' + fam.c1 + '" stroke="var(--card-pure)" stroke-width="2"/>';
         svg += radialText(cx, cy, (r0 + r1) / 2, fMid, fam.name, "cw-lbl-core", fam.ink1, f1);
@@ -235,10 +235,10 @@
     svg += '<g id="cw-center-btn" style="cursor:pointer;">';
     svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r0 - 2) + '" fill="var(--card-pure)" stroke="' + active.c1 + '" stroke-width="4"/>';
     if (isZoom) {
-      svg += '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" font-size="22">' + active.emoji + "</text>";
+      svg += '<g transform="translate(' + (cx - 12) + ',' + (cy - 26) + ')" fill="none" stroke="' + active.c1 + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ((window.CEL_ICONS && window.CEL_ICONS[active.icon]) || '') + '</g>';
       svg += '<text x="' + cx + '" y="' + (cy + 18) + '" text-anchor="middle" fill="var(--ink)" font-size="13" font-weight="700">← Las 7</text>';
     } else {
-      svg += '<text x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" font-size="25">' + active.emoji + "</text>";
+      svg += '<g transform="translate(' + (cx - 12) + ',' + (cy - 26) + ')" fill="none" stroke="' + active.c1 + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + ((window.CEL_ICONS && window.CEL_ICONS[active.icon]) || '') + '</g>';
       svg += '<text x="' + cx + '" y="' + (cy + 20) + '" text-anchor="middle" fill="var(--muted)" font-size="12" font-weight="700">Acercar</text>';
     }
     svg += "</g></svg>";
@@ -273,7 +273,7 @@
     if (bAll && bZoom) {
       bAll.classList.toggle("active", !zoomCoreId);
       bZoom.classList.toggle("active", Boolean(zoomCoreId));
-      bZoom.textContent = zoomCoreId ? "🔍 Viendo " + fam.name : "🔍 Acercar " + fam.name;
+      bZoom.innerHTML = (window.celIcon ? window.celIcon("search", 14) : "") + " " + (zoomCoreId ? "Viendo " + esc(fam.name) : "Acercar " + esc(fam.name));
     }
 
     const pills = document.getElementById("cw-fam-pills");
@@ -284,7 +284,7 @@
         b.type = "button";
         b.className = "cw-fam-pill" + (f.id === selCoreId ? " active" : "");
         b.style.setProperty("--fc", f.c1);
-        b.textContent = f.emoji + " " + f.name;
+        b.innerHTML = (window.celIcon ? window.celIcon(f.icon, 14) : "") + " " + esc(f.name);
         b.onclick = () => {
           selCoreId = f.id; selMidIdx = 0; selOutIdx = 0;
           if (zoomCoreId) zoomCoreId = f.id;
@@ -297,7 +297,7 @@
     const pathBox = document.getElementById("cw-path");
     if (pathBox) {
       pathBox.innerHTML =
-        '<span class="cw-crumb" style="background:' + fam.c1 + ';color:#fff;">' + fam.emoji + " " + esc(fam.name) + "</span>" +
+        '<span class="cw-crumb" style="background:' + fam.c1 + ';color:#fff;">' + (window.celIcon ? window.celIcon(fam.icon, 13) : "") + " " + esc(fam.name) + "</span>" +
         '<span class="cw-arrow">→</span>' +
         '<span class="cw-crumb" style="background:' + fam.c2 + ';color:' + fam.ink2 + ';">' + esc(midName) + "</span>" +
         '<span class="cw-arrow">→</span>' +
@@ -382,9 +382,9 @@
       return '<div class="cw-log-item">' +
         '<div class="cw-log-top">' +
         '<span class="cw-log-who">' + esc(obj.who || "") + " · " + esc(r.date) + "</span>" +
-        '<span class="cw-crumb" style="background:' + fam.c1 + ';color:#fff;">' + fam.emoji + " " + esc(obj.core) + " → " + esc(obj.mid) + " → " + esc(obj.out) + " (" + esc(obj.intensity || 6) + "/10)</span>" +
+        '<span class="cw-crumb" style="background:' + fam.c1 + ';color:#fff;">' + (window.celIcon ? window.celIcon(fam.icon, 13) : "") + " " + esc(obj.core) + " → " + esc(obj.mid) + " → " + esc(obj.out) + " (" + esc(obj.intensity || 6) + "/10)</span>" +
         "</div>" +
-        (obj.body && obj.body.length ? '<div class="cw-log-meta">🫧 Cuerpo: ' + esc(obj.body.join(", ")) + "</div>" : "") +
+        (obj.body && obj.body.length ? '<div class="cw-log-meta">' + (window.celIcon ? window.celIcon("wave", 13) : "") + ' Cuerpo: ' + esc(obj.body.join(", ")) + "</div>" : "") +
         (obj.note ? '<div class="cw-log-note">' + esc(obj.note) + "</div>" : "") +
         "</div>";
     }).join("");
@@ -438,7 +438,7 @@
           btn.type = "button";
           btn.className = "cw-fam-pill active";
           btn.style.setProperty("--fc", h.f.c1);
-          btn.textContent = h.f.emoji + " " + h.label;
+          btn.innerHTML = (window.celIcon ? window.celIcon(h.f.icon, 14) : "") + " " + esc(h.label);
           btn.onclick = () => {
             selCoreId = h.f.id; selMidIdx = h.mi; selOutIdx = h.oi; zoomCoreId = h.f.id;
             search.value = ""; sRes.classList.add("hidden");
@@ -468,7 +468,7 @@
           body: bodyPicked.slice(),
           note
         };
-        await window.CoupleApp.saveExtra("Emocion", who + " · " + hhmm, JSON.stringify(payload), "🎯 Emoción guardada: " + outName);
+        await window.CoupleApp.saveExtra("Emocion", who + " · " + hhmm, JSON.stringify(payload), "Emoción guardada: " + outName);
         if (noteEl) noteEl.value = "";
         bodyPicked = [];
         renderAllWheel();
@@ -486,7 +486,7 @@
         }
         if (window.CoupleApp) {
           window.CoupleApp.switchTab("dialogo");
-          window.CoupleApp.showToast("🗣️ Emoción «" + outName + "» llevada a Inicio Suave");
+          window.CoupleApp.showToast("Emoción «" + outName + "» llevada a Inicio Suave");
         }
       };
     }
