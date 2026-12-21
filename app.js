@@ -428,6 +428,7 @@
     renderLoopMap();
     renderReunionAndGuides();
     renderTreguaContent();
+    if (window.CoupleWheel) window.CoupleWheel.render();
   }
 
   function renderHoy() {
@@ -1483,10 +1484,29 @@
     });
   }
 
+  window.CoupleApp = {
+    getData: () => appData,
+    currentName,
+    switchTab,
+    showToast,
+    saveExtra: async (category, detail, value, toastMsg) => {
+      setSync("saving", "Guardando...");
+      try {
+        appData = await apiPost({ action: "saveExtra", date: todayKey(), category, detail, value });
+        setSync("", "Sincronizado");
+        if (toastMsg) showToast(toastMsg);
+        renderAll();
+      } catch (err) {
+        setSync("error", err.message);
+      }
+    }
+  };
+
   // Boot
   (function boot() {
     applyNightMode(localStorage.getItem(STORAGE_MODE) || "day");
     wireEvents();
+    if (window.CoupleWheel) window.CoupleWheel.init();
 
     const params = new URLSearchParams(window.location.search);
     const apiParam = (params.get("api") || "").trim();

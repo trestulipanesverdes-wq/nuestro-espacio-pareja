@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.json?v=5" />
   <link rel="icon" type="image/png" href="./icons/icon-v3-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-v3-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
 
@@ -104,6 +104,7 @@
             <p class="hero-sub" id="hoy-sub">Un gesto pequeño, un tono amable y cero piloto automático.</p>
             <div class="hero-actions">
               <button type="button" class="btn-light" id="btn-hero-tregua">🛡️ Palabra segura: <strong id="hero-safe-word">TIEMPO</strong></button>
+              <button type="button" class="btn-glass" id="btn-hero-wheel">🎯 Rueda de emociones</button>
               <button type="button" class="btn-glass" id="btn-hero-grat">💜 Dejar algo bonito</button>
               <button type="button" class="btn-glass" id="btn-hero-mem">📸 Recuerdo feliz</button>
             </div>
@@ -161,6 +162,54 @@
           <div style="text-align:right;margin-top:10px;">
             <button type="button" class="btn-primary" id="btn-save-pulse">💾 Guardar pulso de hoy</button>
           </div>
+        </div>
+
+        <!-- 3-Ring Feelings Wheel (Willcox / Roberts: 7 -> 41 -> 82 = 130 emociones) -->
+        <div class="card" id="couple-wheel-card">
+          <div class="card-kicker">
+            <span>🎯 Rueda de Emociones · 3 niveles</span>
+            <div class="cw-mode-btns">
+              <button type="button" class="cw-mode-btn active" id="cw-btn-all">Círculo (130)</button>
+              <button type="button" class="cw-mode-btn" id="cw-btn-zoom">🔍 Acercar</button>
+            </div>
+          </div>
+          <p class="muted-note">Del centro hacia fuera: <strong>7 emociones básicas</strong> → <strong>41 intermedias</strong> → <strong>82 concretas</strong>. Toca cualquier gajo para poner nombre exacto a cómo te sientes.</p>
+
+          <input type="search" id="cw-search" class="cw-search" placeholder="🔎 Buscar emoción exacta (ej. abrumada, dolida, agradecida, celoso, en paz...)" />
+          <div id="cw-search-results" class="cw-fam-pills hidden" style="margin-bottom:8px;"></div>
+          <div id="cw-fam-pills" class="cw-fam-pills"></div>
+
+          <div class="cw-layout">
+            <div class="cw-stage-wrap">
+              <div id="cw-svg-stage" class="cw-svg-stage"></div>
+              <div class="muted-note" style="text-align:center;margin:6px 0 0;">Toca el centro para acercar o volver al círculo completo.</div>
+            </div>
+
+            <div class="cw-side">
+              <div class="cw-path" id="cw-path"></div>
+              <div class="cw-cue" id="cw-cue"></div>
+
+              <div class="cw-tree" id="cw-tree"></div>
+
+              <div class="ps-row" style="margin-top:10px;">
+                <div class="ps-head"><span>Intensidad</span><strong id="cw-int-val">6 / 10</strong></div>
+                <input type="range" id="cw-intensity" min="1" max="10" value="6" />
+              </div>
+
+              <div class="card-kicker" style="margin-top:10px;"><span>🫧 ¿Dónde lo notas en el cuerpo?</span></div>
+              <div class="chip-grid" id="cw-body-chips"></div>
+
+              <input type="text" id="cw-note" placeholder="Nota opcional (qué lo disparó o qué necesitas hoy...)" style="width:100%;margin-top:10px;" />
+
+              <div class="cw-actions">
+                <button type="button" class="btn-primary" id="cw-btn-save">💜 Guardar emoción</button>
+                <button type="button" class="btn-soft-txt" id="cw-btn-to-soft">🗣️ Llevar a Inicio Suave</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-kicker" style="margin-top:14px;"><span>📌 Últimas emociones compartidas</span></div>
+          <div id="cw-recent-list" class="cw-recent-list"></div>
         </div>
 
         <!-- Weekly Climate Chart + Recent Pulses -->
@@ -671,6 +720,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="./app.js?v=4"></script>
+  <script src="./feelings-wheel.js?v=6"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>
