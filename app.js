@@ -895,7 +895,111 @@
 
     const wins = ((appData && appData.extras) || []).filter((x) => x.category === "Tregua").length;
     document.getElementById("tregua-pauses-cnt").textContent = wins + (wins === 1 ? " pausa segura cumplida" : " pausas seguras cumplidas");
+
+    // Append-only dynamic safety agreements (never edit or remove signed truce)
+    const extraRules = ((appData && appData.extras) || []).filter((x) => x.category === "ReglaSeguridad");
+    const cntEl = document.getElementById("tr-extra-rules-cnt");
+    if (cntEl) cntEl.textContent = extraRules.length + (extraRules.length === 1 ? " añadido" : " añadidos");
+    const scSel = document.getElementById("tr-rule-scope");
+    if (scSel && scSel.options.length >= 3) {
+      scSel.options[1].textContent = "💜 Compromiso de " + n.a;
+      scSel.options[2].textContent = "💙 Compromiso de " + n.b;
+    }
+    const rList = document.getElementById("tr-extra-rules-list");
+    if (rList) {
+      if (!extraRules.length) {
+        rList.innerHTML = '<div class="muted-note" style="margin:0;">Vuestro pacto base firmado está protegido arriba. Aquí aparecerán los nuevos acuerdos de seguridad que vayáis sumando.</div>';
+      } else {
+        rList.innerHTML = extraRules.map((r) => {
+          const scopeLbl = r.detail === "A" ? "Compromiso de " + n.a : r.detail === "B" ? "Compromiso de " + n.b : "Regla común";
+          return '<div class="g1-rule-item"><span class="g1-rule-meta">🔒 ' + esc(scopeLbl) + " · " + esc(r.date) + '</span><div>' + esc(r.value) + "</div></div>";
+        }).join("");
+      }
+    }
+
+    renderGuia1PocketTools();
     if (!ttRunning) updateTreguaIdleUI();
+  }
+
+  const REPAIR_PHRASES_12 = [
+    "Espera, no quiero pelear contigo. Estamos cayendo en el bucle de siempre.",
+    "Me estoy sintiendo muy a la defensiva, dame un segundo para escucharte bien.",
+    "Eso ha sonado mucho más duro de lo que quería decir. Déjame repetirlo mejor.",
+    "No te estoy atacando a ti; estoy asustado/a y no sé cómo explicarlo bien.",
+    "Pausa de 30 minutos, por favor. Te quiero y vuelvo a la hora pactada para hablar en calma.",
+    "Creo que nos estamos desviando del tema de hoy. Volvamos solo a esto.",
+    "Tienes razón en una parte de lo que dices. Déjame entender el resto.",
+    "Necesito saber que estamos en el mismo equipo antes de seguir hablando.",
+    "¿Podemos bajar el volumen y sentarnos juntos mientras lo hablamos?",
+    "Lo siento por mi tono de hace un minuto. No te mereces que te hable así.",
+    "Ahora mismo me siento desbordado/a, pero me importa lo que estás sintiendo.",
+    "¿Podemos darnos un abrazo de 20 segundos y empezar esta frase de cero?"
+  ];
+
+  const FOUR_HORSEMEN = [
+    {
+      id: "critica", name: "1. Crítica",
+      sounds: "Atacar el carácter: «Tú siempre igual, eres egoísta, nunca piensas en mí».",
+      antidote: "Inicio suave (queja sin culpa): «Yo me siento [emoción] cuando pasa [hecho concreto] y necesito [petición]»."
+    },
+    {
+      id: "desprecio", name: "2. Desprecio",
+      sounds: "Superioridad, burla, sarcasmo, ojos en blanco o descalificaciones.",
+      antidote: "Cultura de respeto y aprecio: expresar malestar sin rebajar al otro. Prohibición absoluta de burlas o insultos."
+    },
+    {
+      id: "defensividad", name: "3. Defensividad",
+      sounds: "Contraataque o victimismo: «Tú hiciste lo mismo ayer», «yo nunca hago nada bien».",
+      antidote: "Asumir una pequeña parte (10%): «Tienes razón en esa parte, me puse a la defensiva y entiendo que te doliera»."
+    },
+    {
+      id: "muro", name: "4. Evasión / Muro",
+      sounds: "Desconexión fría: mirar el móvil, callar sin avisar o marcharse dando un portazo.",
+      antidote: "Pausa fisiológica pactada: «Estoy demasiado saturado/a para escucharte bien. Pido TIEMPO y vuelvo en 30 min»."
+    }
+  ];
+  let curHorseIdx = 0;
+
+  function copyText(text, toastMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(toastMsg || "📋 Copiado")).catch(() => window.prompt("Copia este texto:", text));
+    } else {
+      window.prompt("Copia este texto:", text);
+    }
+  }
+
+  function renderGuia1PocketTools() {
+    const repBox = document.getElementById("tr-repair-list");
+    if (repBox && !repBox.dataset.ready) {
+      repBox.dataset.ready = "1";
+      repBox.innerHTML = "";
+      REPAIR_PHRASES_12.forEach((phrase) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "g1-repair-btn";
+        b.textContent = "«" + phrase + "»";
+        b.onclick = () => copyText(phrase, "🩹 Frase de reparación copiada");
+        repBox.appendChild(b);
+      });
+    }
+
+    const hChips = document.getElementById("tr-horsemen-chips");
+    const hCard = document.getElementById("tr-horseman-card");
+    if (hChips && hCard) {
+      hChips.innerHTML = "";
+      FOUR_HORSEMEN.forEach((h, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip" + (i === curHorseIdx ? " active" : "");
+        b.textContent = h.name;
+        b.onclick = () => { curHorseIdx = i; renderGuia1PocketTools(); };
+        hChips.appendChild(b);
+      });
+      const cur = FOUR_HORSEMEN[curHorseIdx] || FOUR_HORSEMEN[0];
+      hCard.innerHTML =
+        '<div class="g1-h-bad"><strong>⚠️ Cómo suena en el bucle:</strong> ' + esc(cur.sounds) + "</div>" +
+        '<div class="g1-h-ok"><strong>🛡️ Antídoto inmediato:</strong> ' + esc(cur.antidote) + "</div>";
+    }
   }
 
   // =========================================================================
@@ -1172,6 +1276,37 @@
         renderTreguaContent();
       } catch (err) { setSync("error", err.message); }
     };
+
+    const addRuleForm = document.getElementById("tr-add-rule-form");
+    if (addRuleForm) {
+      addRuleForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const scope = document.getElementById("tr-rule-scope").value;
+        const txt = document.getElementById("tr-rule-text").value.trim();
+        if (!txt) return;
+        setSync("saving", "Guardando acuerdo...");
+        try {
+          appData = await apiPost({ action: "saveExtra", date: todayKey(), category: "ReglaSeguridad", detail: scope, value: txt });
+          document.getElementById("tr-rule-text").value = "";
+          setSync("", "Sincronizado");
+          showToast("🔒 Nuevo acuerdo de seguridad sumado en Drive");
+          renderTreguaContent();
+        } catch (err) { setSync("error", err.message); }
+      };
+    }
+
+    const copyReturnBtn = document.getElementById("btn-tr-copy-return");
+    if (copyReturnBtn) {
+      copyReturnBtn.onclick = () => {
+        const emo = (document.getElementById("tr-chk-emo").value || "").trim();
+        const p10 = (document.getElementById("tr-chk-10").value || "").trim();
+        const parts = ["Ya estoy más calmado/a y quiero que lo hablemos como equipo."];
+        if (emo) parts.push("Debajo de mi enfado lo que realmente sentía era: " + emo + ".");
+        if (p10) parts.push("Por mi parte reconozco que: " + p10 + ".");
+        parts.push("¿Nos sentamos juntos un momento y empezamos en calma?");
+        copyText(parts.join(" "), "🧭 Frase de Regreso Suave copiada");
+      };
+    }
 
     // Hero shortcuts & Botiquin
     document.getElementById("btn-hero-grat").onclick = () => { switchTab("gratitud"); switchGratSub("muro"); };

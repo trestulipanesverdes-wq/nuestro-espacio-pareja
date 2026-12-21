@@ -479,7 +479,7 @@
     if (sendSoft) {
       sendSoft.onclick = () => {
         const { outName } = getSelection();
-        const sFeel = document.getElementById("s-feel");
+        const sFeel = document.getElementById("tr-emo");
         if (sFeel) {
           sFeel.value = outName.toLowerCase();
           sFeel.dispatchEvent(new Event("input"));

@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.json?v=5" />
   <link rel="icon" type="image/png" href="./icons/icon-v3-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-v3-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
 
@@ -670,9 +670,62 @@
 
       <!-- 5 Safety Conditions -->
       <div class="cond-box">
-        <strong>🤍 Condiciones para sentirnos seguros en la pausa:</strong>
+        <strong>🤍 Condiciones base firmadas (protegidas · solo lectura):</strong>
         <ul id="tr-cond-list"></ul>
       </div>
+
+      <!-- Append-only dynamic safety agreements (never edit/delete signed truce) -->
+      <div class="g1-box">
+        <div class="row-between" style="margin-bottom:6px;">
+          <strong>🔒 Nuevos acuerdos y reglas de seguridad añadidos</strong>
+          <span class="badge badge-soft" id="tr-extra-rules-cnt">0 añadidos</span>
+        </div>
+        <div id="tr-extra-rules-list" class="g1-rules-list"></div>
+        <details style="margin-top:8px;">
+          <summary class="g1-summary">+ Sumar nuevo acuerdo o compromiso de seguridad (sin modificar los anteriores)</summary>
+          <form id="tr-add-rule-form" class="form-stack" style="margin-top:8px;">
+            <select id="tr-rule-scope">
+              <option value="Los dos">🤝 Regla común para los dos</option>
+              <option value="A">💜 Compromiso de Sara</option>
+              <option value="B">💙 Compromiso de Martxe</option>
+            </select>
+            <input type="text" id="tr-rule-text" placeholder="Ej. «Si uno dice que llega agotado, aplazamos temas serios al día siguiente»" required />
+            <button type="submit" class="btn-primary">🔒 Añadir acuerdo de seguridad (queda fijo en Drive)</button>
+          </form>
+        </details>
+      </div>
+
+      <!-- Guía 01 Paso 4: Auto-chequeo de los últimos 10 min antes de volver -->
+      <details class="g1-details">
+        <summary class="g1-summary">🧭 Paso 4 · Auto-chequeo antes de volver (últimos 10 min)</summary>
+        <div class="g1-inner">
+          <p class="muted-note" style="margin-top:0;">Responde en calma antes de volver a hablar para cambiar el modo alarma por modo equipo:</p>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="tr-chk-emo">1. ¿Qué emoción real hay debajo de mi enfado? (miedo, tristeza, agotamiento, soledad…)</label>
+            <input type="text" id="tr-chk-emo" placeholder="Ej. Me sentí sola y con miedo a no importar" />
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="tr-chk-10">2. ¿Cuál es el 10% de responsabilidad que puedo reconocer yo ahora?</label>
+            <input type="text" id="tr-chk-10" placeholder="Ej. Subí el tono demasiado rápido en vez de pedir calma" />
+          </div>
+          <button type="button" class="btn-soft-txt" id="btn-tr-copy-return" style="width:100%;">📋 Copiar frase de Regreso Suave</button>
+        </div>
+      </details>
+
+      <!-- Guía 01 Cap. 04: Botiquín de 12 frases de reparación rápida -->
+      <details class="g1-details">
+        <summary class="g1-summary">🩹 Botiquín de bolsillo: 12 frases de reparación rápida (toca para copiar)</summary>
+        <div id="tr-repair-list" class="g1-repair-grid"></div>
+      </details>
+
+      <!-- Guía 01 Cap. 02: Los 4 Jinetes de Gottman y sus antídotos -->
+      <details class="g1-details">
+        <summary class="g1-summary">🐎 Detector rápido: Los 4 Jinetes y su antídoto inmediato</summary>
+        <div class="g1-inner">
+          <div class="chip-grid" id="tr-horsemen-chips"></div>
+          <div id="tr-horseman-card" class="g1-horse-card"></div>
+        </div>
+      </details>
 
       <div class="row-between" style="margin-top:12px;">
         <span class="muted-note" id="tregua-pauses-cnt" style="margin:0;">0 pausas cumplidas</span>
@@ -720,7 +773,7 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="./feelings-wheel.js?v=6"></script>
-  <script src="./app.js?v=6"></script>
+  <script src="./feelings-wheel.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

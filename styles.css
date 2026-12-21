@@ -929,3 +929,71 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); }
 .cw-log-who { font-size: 11.5px; font-weight: 700; color: var(--muted); }
 .cw-log-meta { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 .cw-log-note { font-size: 12.5px; color: var(--ink); margin-top: 4px; }
+
+/* Guía 01 · Acuerdos añadidos, 12 frases de reparación y 4 Jinetes */
+.g1-box, .g1-details {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--card-pure);
+}
+.g1-summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 12.5px;
+  color: var(--primary);
+  list-style: none;
+}
+.g1-inner { margin-top: 10px; }
+.g1-rules-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.g1-rule-item {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--primary-pale);
+  font-size: 12.5px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.g1-rule-meta { display: block; font-size: 11px; font-weight: 700; color: var(--primary-dark); margin-bottom: 2px; }
+.g1-repair-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.g1-repair-btn {
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.38;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.12s ease;
+}
+.g1-repair-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+.g1-horse-card {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.g1-h-bad {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(196, 69, 105, 0.12);
+  border-left: 3px solid var(--err);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.g1-h-ok {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--ok-pale);
+  border-left: 3px solid var(--ok);
+  font-size: 12.5px;
+  color: var(--ink);
+}
