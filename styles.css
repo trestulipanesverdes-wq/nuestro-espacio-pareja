@@ -1324,3 +1324,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); }
   gap: 7px;
 }
 
+
+/* ===== Colores por persona (v11) ===== */
+:root { --sara:#7A4CE0; --sara-pale:#F1EBFF; --martxe:#1F8A8A; --martxe-pale:#E3F6F4; }
+body[data-mode="night"] { --sara:#B99BFF; --sara-pale:rgba(185,155,255,.16); --martxe:#5FD3C8; --martxe-pale:rgba(95,211,200,.15); }
+.by-sara { border-left: 5px solid var(--sara) !important; background: var(--sara-pale) !important; }
+.by-martxe { border-left: 5px solid var(--martxe) !important; background: var(--martxe-pale) !important; }
+.by-sara .pr-head > span:first-child, .by-sara .cw-log-who, .by-sara .book-ex-meta, .by-sara .grat-foot:last-child { color: var(--sara); font-weight: 800; }
+.by-martxe .pr-head > span:first-child, .by-martxe .cw-log-who, .by-martxe .book-ex-meta, .by-martxe .grat-foot:last-child { color: var(--martxe); font-weight: 800; }
+.book-ex-meta.by-sara, .book-ex-meta.by-martxe { background: transparent !important; border-left: 0 !important; }
+#who-btn-a.active { background: var(--sara); color: #fff; }
+#who-btn-b.active { background: var(--martxe); color: #fff; }
+#who-btn-a::before, #who-btn-b::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
+#who-btn-a::before { background: var(--sara); } #who-btn-b::before { background: var(--martxe); }
+#who-btn-a.active::before, #who-btn-b.active::before { background:#fff; }

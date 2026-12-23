@@ -126,6 +126,14 @@
     };
   }
 
+  function whoClass(name) {
+    const n = String(name || "").trim().toLowerCase();
+    if (!n) return "";
+    const nm = names();
+    if (n.indexOf(String(nm.a).toLowerCase()) === 0 || n === "sara") return " by-sara";
+    if (n.indexOf(String(nm.b).toLowerCase()) === 0 || n === "martxe") return " by-martxe";
+    return "";
+  }
   function currentName() {
     const n = names();
     return curRole === "B" ? n.b : n.a;
@@ -524,7 +532,7 @@
     chartBox.innerHTML = svg;
 
     listBox.innerHTML = recent.slice().reverse().slice(0, 5).map((p) =>
-      '<div class="pr-item">' +
+      '<div class="pr-item' + whoClass(p.who) + '">' +
         '<div class="pr-head"><span>' + esc(p.who) + ' · ' + esc(p.date) + '</span><span>' + ico('heart_duo', 13) + ' ' + p.clima + ' · ' + ico('tregua', 13) + ' ' + p.seguridad + ' · ' + ico('recuerdos', 13) + ' ' + p.ternura + ' · ' + ico('spiral', 13) + ' ' + p.estres + '</span></div>' +
         (p.rituals ? '<div style="font-size:11.5px;color:var(--ok);">' + esc(p.rituals) + '</div>' : '') +
         (p.note ? '<div style="margin-top:2px;">' + esc(p.note) + '</div>' : '') +
@@ -541,7 +549,7 @@
       return;
     }
     wall.innerHTML = grats.map((g) =>
-      '<div class="grat-card">' +
+      '<div class="grat-card' + whoClass(g.from) + '">' +
         '<div class="grat-top"><span class="badge badge-soft">' + esc(g.kind) + '</span><span class="grat-foot">' + esc(g.date) + '</span></div>' +
         '<div class="grat-body">«' + esc(g.text) + '»</div>' +
         '<div class="grat-foot">De ' + esc(g.from) + ' para ' + esc(g.to) + '</div>' +
@@ -635,7 +643,7 @@
     wall.innerHTML = "";
     items.forEach((m) => {
       const card = document.createElement("div");
-      card.className = "mem-card";
+      card.className = "mem-card" + whoClass(m.who);
       const feelsHtml = (m.feelings || []).map((f) => '<span class="mem-feel-pill">' + esc(f) + '</span>').join(" ");
       card.innerHTML =
         (m.photo ? '<img class="mem-card-img" src="' + m.photo + '" alt="' + esc(m.title) + '" />' : '') +
@@ -669,7 +677,7 @@
     list.forEach((it) => {
       const isDone = it.status === "Tratado";
       const row = document.createElement("div");
-      row.className = "item-row" + (isDone ? " done" : "");
+      row.className = "item-row" + whoClass(it.who) + (isDone ? " done" : "");
       row.innerHTML =
         '<div style="flex:1;">' +
           '<div style="font-size:11.5px;font-weight:800;color:var(--muted);">' + esc(it.who) + ' · ' + esc(it.date) + ' · ' + esc(it.kind) + '</div>' +
@@ -1002,7 +1010,7 @@
         ).join("");
 
         const savedMetaHtml = (hasSaved && exData && exData.updated)
-          ? '<span class="book-ex-meta">Guardado el ' + esc(exData.updated) + (exData.by ? ' · ' + esc(exData.by) : '') + '</span>'
+          ? '<span class="book-ex-meta' + whoClass(exData.by) + '">Guardado el ' + esc(exData.updated) + (exData.by ? ' · ' + esc(exData.by) : '') + '</span>'
           : '';
 
         body.innerHTML =
@@ -1811,6 +1819,7 @@
   window.CoupleApp = {
     getData: () => appData,
     currentName,
+    whoClass,
     switchTab,
     showToast,
     saveExtra: async (category, detail, value, toastMsg) => {

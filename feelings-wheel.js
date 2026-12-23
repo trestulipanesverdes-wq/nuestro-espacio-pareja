@@ -379,7 +379,7 @@
         return '<div class="cw-log-item"><strong>' + esc(r.date) + "</strong> · " + esc(r.value) + "</div>";
       }
       const fam = WHEEL_3.find((f) => f.id === obj.coreId) || WHEEL_3[0];
-      return '<div class="cw-log-item">' +
+      return '<div class="cw-log-item' + (window.CoupleApp.whoClass ? window.CoupleApp.whoClass(obj.who) : "") + '">' +
         '<div class="cw-log-top">' +
         '<span class="cw-log-who">' + esc(obj.who || "") + " · " + esc(r.date) + "</span>" +
         '<span class="cw-crumb" style="background:' + fam.c1 + ';color:#fff;">' + (window.celIcon ? window.celIcon(fam.icon, 13) : "") + " " + esc(obj.core) + " → " + esc(obj.mid) + " → " + esc(obj.out) + " (" + esc(obj.intensity || 6) + "/10)</span>" +
