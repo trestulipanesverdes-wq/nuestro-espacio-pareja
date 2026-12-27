@@ -11,6 +11,7 @@
   const STORAGE_PIN = "pareja_api_pin";
   const STORAGE_WHO = "pareja_who_role";
   const STORAGE_MODE = "pareja_night_mode";
+  const STORAGE_SEEN_PREFIX = "pareja_seen_v1_";
 
   const OXYTOCIN_RITUALS = [
     { val: "Abrazo de 20 s", icon: "heart_duo" },
@@ -93,6 +94,8 @@
   let bookFilter = "all";
   let openBookId = null;
   let deferredInstallPrompt = null;
+  let novShowRecent = false;
+  let lastSyncAt = 0;
   let swRegRef = null;
 
   function esc(s) {
@@ -322,6 +325,7 @@
     setSync("saving", "Sincronizando Drive...");
     try {
       appData = await apiGet();
+      lastSyncAt = Date.now();
       setSync("", "Sincronizado");
       renderAll();
     } catch (err) {
@@ -392,7 +396,290 @@
   function setRole(role) {
     curRole = role === "B" ? "B" : "A";
     localStorage.setItem(STORAGE_WHO, curRole);
+    novShowRecent = false;
     renderNames();
+    if (appData) renderNovedades();
+  }
+
+  // =========================================================================
+  // Novedades de pareja (in-app notifications per author)
+  // =========================================================================
+  function authorRole(name) {
+    const n = String(name || "").trim().toLowerCase();
+    if (!n) return "";
+    const nm = names();
+    if (n.indexOf(String(nm.a).toLowerCase()) === 0 || n === "sara") return "A";
+    if (n.indexOf(String(nm.b).toLowerCase()) === 0 || n === "martxe") return "B";
+    return "";
+  }
+
+  function parseDateScore(d) {
+    const s = String(d || "").trim();
+    if (!s) return 0;
+    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]);
+    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) return Number(m[3]) * 10000 + Number(m[2]) * 100 + Number(m[1]);
+    return 0;
+  }
+
+  function daysAgoScore(days) {
+    const dt = new Date();
+    dt.setDate(dt.getDate() - days);
+    return dt.getFullYear() * 10000 + (dt.getMonth() + 1) * 100 + dt.getDate();
+  }
+
+  function collectPartnerActivity() {
+    if (!appData) return [];
+    const targetRole = curRole === "A" ? "B" : "A";
+    const items = [];
+    let seq = 0;
+    const pushIfPartner = (who, item) => {
+      if (authorRole(who) !== targetRole) return;
+      item.who = who;
+      item.score = parseDateScore(item.date);
+      item.seq = seq++;
+      items.push(item);
+    };
+
+    // 1. Pulsos diarios
+    (appData.pulses || []).forEach((p, idx) => {
+      const note = p.note ? " · " + p.note : "";
+      pushIfPartner(p.who, {
+        id: "pulse|" + (p.date || "") + "|" + (p.who || "") + "|" + p.clima + "-" + p.seguridad + "-" + p.ternura + "-" + p.estres + "|" + String(p.note || "").slice(0, 24),
+        icon: "thermometer",
+        kind: "Pulso diario",
+        date: p.date || "",
+        text: "Clima " + p.clima + "/10 · Ternura " + p.ternura + "/10" + note,
+        tab: "hoy",
+        scrollId: "pulse-recent-list",
+        order: idx
+      });
+    });
+
+    // 2. Notas de gratitud
+    (appData.gratitudes || []).forEach((g, idx) => {
+      pushIfPartner(g.from, {
+        id: "grat|" + (g.date || "") + "|" + (g.from || "") + "|" + String(g.text || "").slice(0, 40),
+        icon: "recuerdos",
+        kind: g.kind || "Gratitud",
+        date: g.date || "",
+        text: "«" + String(g.text || "").slice(0, 90) + "»",
+        tab: "gratitud",
+        sub: "muro",
+        order: idx
+      });
+    });
+
+    // 3. Buzón / Inicio Suave
+    (appData.buzon || []).forEach((it, idx) => {
+      pushIfPartner(it.who, {
+        id: "buzon|" + (it.id || it.row || idx) + "|" + (it.date || "") + "|" + String(it.text || "").slice(0, 32),
+        icon: "inbox",
+        kind: it.kind || "Buzón",
+        date: it.date || "",
+        text: String(it.text || "").slice(0, 90),
+        tab: "dialogo",
+        scrollId: "buzon-list",
+        order: idx
+      });
+    });
+
+    // 4. Extras: Recuerdos, Emociones, Treguas, Ejercicios de libros
+    (appData.extras || []).forEach((e, idx) => {
+      const cat = String(e.category || "");
+      if (cat === "Recuerdo") {
+        let m = null;
+        try { m = JSON.parse(e.value); } catch {}
+        if (m) {
+          pushIfPartner(m.who, {
+            id: "mem|" + (e.detail || m.date || idx) + "|" + String(m.title || "").slice(0, 32),
+            icon: "camera",
+            kind: "Recuerdo feliz",
+            date: m.date || e.date || "",
+            text: (m.title || "Nuevo recuerdo") + (m.text ? " · " + String(m.text).slice(0, 60) : ""),
+            tab: "gratitud",
+            sub: "recuerdos",
+            order: idx
+          });
+        }
+      } else if (cat === "Emocion") {
+        let obj = null;
+        try { obj = JSON.parse(e.value); } catch {}
+        if (obj) {
+          const note = obj.note ? " · " + String(obj.note).slice(0, 55) : "";
+          pushIfPartner(obj.who, {
+            id: "emo|" + (e.date || "") + "|" + (e.detail || idx) + "|" + (obj.out || ""),
+            icon: "wheel",
+            kind: "Emoción compartida",
+            date: e.date || "",
+            text: (obj.core || "") + " → " + (obj.out || obj.mid || "") + " (" + (obj.intensity || 6) + "/10)" + note,
+            tab: "hoy",
+            scrollId: "cw-recent-list",
+            order: idx
+          });
+        }
+      } else if (cat === "Tregua") {
+        const val = String(e.value || "");
+        const parts = val.split("·");
+        const who = parts.length > 1 ? parts[parts.length - 1].trim() : "";
+        pushIfPartner(who, {
+          id: "tregua|" + (e.date || "") + "|" + (e.detail || "") + "|" + val.slice(0, 32),
+          icon: "tregua",
+          kind: "Pausa segura",
+          date: e.date || "",
+          text: val,
+          tab: "hoy",
+          order: idx
+        });
+      } else if (cat === "LibroEj") {
+        let obj = null;
+        try { obj = JSON.parse(e.value); } catch {}
+        if (obj && obj.by) {
+          const bk = (window.COUPLE_BOOKS || []).find((b) => b.id === e.detail);
+          pushIfPartner(obj.by, {
+            id: "book|" + (e.detail || "") + "|" + (obj.updated || e.date || "") + "|" + obj.by,
+            icon: "libros",
+            kind: "Ejercicio de libro",
+            date: obj.updated || e.date || "",
+            text: bk ? bk.title : ("Libro " + (e.detail || "")),
+            tab: "reunion",
+            scrollId: "books-list",
+            order: idx
+          });
+        }
+      }
+    });
+
+    items.sort((a, b) => (b.score - a.score) || (b.order - a.order) || (b.seq - a.seq));
+    return items;
+  }
+
+  function getSeenSet(role, allItems) {
+    const key = STORAGE_SEEN_PREFIX + role;
+    const raw = localStorage.getItem(key);
+    if (raw === null) {
+      // Primera vez en v12: marcar historial antiguo como visto y dejar como novedades hasta 3 recientes (últimos 7 días)
+      const cutoff = daysAgoScore(7);
+      const keepUnread = new Set();
+      for (let i = 0; i < allItems.length && keepUnread.size < 3; i++) {
+        if (allItems[i].score >= cutoff) keepUnread.add(allItems[i].id);
+      }
+      const initSeen = allItems.filter((it) => !keepUnread.has(it.id)).map((it) => it.id);
+      try { localStorage.setItem(key, JSON.stringify(initSeen.slice(-400))); } catch {}
+      return new Set(initSeen);
+    }
+    try {
+      const arr = JSON.parse(raw);
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function markSeenIds(role, ids) {
+    const key = STORAGE_SEEN_PREFIX + role;
+    let arr = [];
+    try { arr = JSON.parse(localStorage.getItem(key) || "[]"); } catch { arr = []; }
+    if (!Array.isArray(arr)) arr = [];
+    const set = new Set(arr);
+    ids.forEach((id) => set.add(id));
+    try { localStorage.setItem(key, JSON.stringify(Array.from(set).slice(-400))); } catch {}
+  }
+
+  function navigateToNovedad(it) {
+    if (it.tab) switchTab(it.tab);
+    if (it.sub === "muro" || it.sub === "recuerdos") switchGratSub(it.sub);
+    if (it.scrollId) {
+      setTimeout(() => {
+        const target = document.getElementById(it.scrollId);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
+    }
+  }
+
+  function renderNovedades() {
+    const card = document.getElementById("novedades-card");
+    const bell = document.getElementById("btn-nov-bell");
+    const badge = document.getElementById("nov-bell-cnt");
+    if (!card || !bell || !badge || !appData) return;
+
+    const pName = partnerName();
+    const pCls = whoClass(pName).trim(); // "by-sara" o "by-martxe"
+    const allItems = collectPartnerActivity();
+    const seen = getSeenSet(curRole, allItems);
+    const unread = allItems.filter((it) => !seen.has(it.id));
+
+    bell.classList.remove("by-sara", "by-martxe", "has-unread");
+    if (unread.length > 0) {
+      badge.textContent = unread.length > 9 ? "9+" : String(unread.length);
+      badge.classList.remove("hidden");
+      bell.classList.add("has-unread");
+      if (pCls) bell.classList.add(pCls);
+      bell.title = unread.length + " novedad(es) de " + pName;
+    } else {
+      badge.classList.add("hidden");
+      bell.title = "Actividad reciente de " + pName;
+    }
+
+    card.classList.remove("by-sara", "by-martxe");
+    if (pCls) card.classList.add(pCls);
+
+    const shouldShow = unread.length > 0 || novShowRecent;
+    card.classList.toggle("hidden", !shouldShow);
+    if (!shouldShow) return;
+
+    const titleEl = document.getElementById("nov-title");
+    const subEl = document.getElementById("nov-sub");
+    const markBtn = document.getElementById("btn-nov-mark-all");
+    const listEl = document.getElementById("nov-list");
+
+    const showingUnread = unread.length > 0;
+    const shown = showingUnread ? unread.slice(0, 6) : allItems.slice(0, 4);
+
+    if (showingUnread) {
+      titleEl.textContent = "Novedades de " + pName + " (" + unread.length + ")";
+      subEl.textContent = "Toca cualquier aviso para ir directo, o márcalo como visto.";
+      markBtn.textContent = "Marcar visto";
+    } else {
+      titleEl.textContent = "Actividad reciente de " + pName;
+      subEl.textContent = allItems.length
+        ? "Todo al día · Esto es lo último que añadió " + pName + "."
+        : "Todavía no hay anotaciones registradas de " + pName + ".";
+      markBtn.textContent = "Cerrar";
+    }
+
+    listEl.innerHTML = "";
+    if (!shown.length) {
+      listEl.innerHTML = '<div class="muted-note">Cuando ' + esc(pName) + ' añada un pulso, una gratitud, una emoción o un recuerdo, te saldrá aquí automáticamente.</div>';
+      return;
+    }
+
+    shown.forEach((it) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nov-item" + (showingUnread ? " is-new" : "");
+      btn.innerHTML =
+        '<span class="nov-item-ico">' + ico(it.icon, 16) + '</span>' +
+        '<span class="nov-item-body">' +
+          '<span class="nov-item-top"><strong>' + esc(it.kind) + '</strong><span>' + esc(it.date) + '</span></span>' +
+          '<span class="nov-item-txt">' + esc(it.text) + '</span>' +
+        '</span>';
+      btn.onclick = () => {
+        if (showingUnread) markSeenIds(curRole, [it.id]);
+        novShowRecent = false;
+        renderNovedades();
+        navigateToNovedad(it);
+      };
+      listEl.appendChild(btn);
+    });
+
+    if (showingUnread && unread.length > 6) {
+      const more = document.createElement("div");
+      more.className = "nov-more";
+      more.textContent = "+ " + (unread.length - 6) + " novedad(es) más";
+      listEl.appendChild(more);
+    }
   }
 
   // =========================================================================
@@ -435,6 +722,7 @@
       }
     });
 
+    renderNovedades();
     renderHoy();
     renderGratitude();
     renderMemories();
@@ -1398,6 +1686,49 @@
       if (swRegRef) { try { swRegRef.update(); } catch {} }
       loadData();
     };
+
+    // Novedades bell & mark-all
+    const novBell = document.getElementById("btn-nov-bell");
+    if (novBell) {
+      novBell.onclick = () => {
+        const allItems = collectPartnerActivity();
+        const seen = getSeenSet(curRole, allItems);
+        const unread = allItems.filter((it) => !seen.has(it.id));
+        if (unread.length > 0) {
+          switchTab("hoy");
+          const card = document.getElementById("novedades-card");
+          if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          novShowRecent = !novShowRecent;
+          if (novShowRecent) switchTab("hoy");
+          renderNovedades();
+        }
+      };
+    }
+    const novMarkBtn = document.getElementById("btn-nov-mark-all");
+    if (novMarkBtn) {
+      novMarkBtn.onclick = () => {
+        const allItems = collectPartnerActivity();
+        const seen = getSeenSet(curRole, allItems);
+        const unread = allItems.filter((it) => !seen.has(it.id));
+        if (unread.length > 0) {
+          markSeenIds(curRole, unread.map((it) => it.id));
+          showToast("Novedades marcadas como vistas");
+        }
+        novShowRecent = false;
+        renderNovedades();
+      };
+    }
+
+    // Auto-refresco suave al volver a abrir la app (tras 60 s)
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && !isDemo && appData) {
+        const cfg = getConfig();
+        if (cfg.url && cfg.pin && Date.now() - lastSyncAt > 60000) {
+          loadData();
+        }
+      }
+    });
 
     // Settings modal
     ["btn-settings", "sb-settings"].forEach((id) => {

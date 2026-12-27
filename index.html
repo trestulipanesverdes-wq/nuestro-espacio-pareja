@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.json?v=5" />
   <link rel="icon" type="image/png" href="./icons/icon-v3-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-v3-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=11" />
+  <link rel="stylesheet" href="./styles.css?v=12" />
 </head>
 <body>
 
@@ -87,6 +87,10 @@
             <i data-ico="tregua" data-size="21"></i>
             <span>PAUSA · <strong id="top-safe-word">TIEMPO</strong></span>
           </button>
+          <button class="btn-soft btn-nov-bell" id="btn-nov-bell" title="Novedades de tu pareja" aria-label="Novedades de tu pareja">
+            <i data-ico="bell" data-size="18"></i>
+            <span class="nov-badge hidden" id="nov-bell-cnt">0</span>
+          </button>
           <button class="btn-soft" id="btn-night-toggle" title="Modo día / noche chill"><i data-ico="noche" data-size="18"></i></button>
           <button class="btn-soft" id="btn-refresh" title="Actualizar">↻</button>
           <button class="btn-soft" id="btn-settings" title="Ajustes"><i data-ico="ajustes" data-size="18"></i></button>
@@ -97,6 +101,22 @@
            TAB 1: ✨ HOY (Pulso diario · Turno 50/50 · Oxitocina · Curva)
            =============================================================== -->
       <section id="tab-hoy" class="panel active">
+        <div id="novedades-card" class="card nov-card hidden" aria-live="polite">
+          <div class="nov-head">
+            <div class="nov-title-wrap">
+              <span class="nov-ico" id="nov-ico"><i data-ico="bell" data-size="18"></i></span>
+              <div>
+                <div class="nov-title" id="nov-title">Novedades</div>
+                <div class="nov-sub" id="nov-sub"></div>
+              </div>
+            </div>
+            <div class="nov-head-actions">
+              <button type="button" class="link-btn" id="btn-nov-mark-all">Marcar visto</button>
+            </div>
+          </div>
+          <div id="nov-list" class="nov-list"></div>
+        </div>
+
         <div class="bento-top">
           <div class="card hero-couple">
             <div class="hero-top">
@@ -800,9 +820,9 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="./icons.js?v=11"></script>
-  <script src="./feelings-wheel.js?v=11"></script>
-  <script src="./books_data.js?v=11"></script>
-  <script src="./app.js?v=11"></script>
+  <script src="./icons.js?v=12"></script>
+  <script src="./feelings-wheel.js?v=12"></script>
+  <script src="./books_data.js?v=12"></script>
+  <script src="./app.js?v=12"></script>
 </body>
 </html>
