@@ -468,10 +468,13 @@
           body: bodyPicked.slice(),
           note
         };
-        await window.CoupleApp.saveExtra("Emocion", who + " · " + hhmm, JSON.stringify(payload), "Emoción guardada: " + outName);
-        if (noteEl) noteEl.value = "";
-        bodyPicked = [];
-        renderAllWheel();
+        const ok = await window.CoupleApp.saveExtra("Emocion", who + " · " + hhmm, JSON.stringify(payload), "Emoción guardada: " + outName);
+        if (ok) {
+          if (noteEl) noteEl.value = "";
+          if (window.CoupleApp.clearDrafts) window.CoupleApp.clearDrafts(["cw-note"]);
+          bodyPicked = [];
+          renderAllWheel();
+        }
       };
     }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "pareja-pwa-v12";
+const CACHE_NAME = "pareja-pwa-v13";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

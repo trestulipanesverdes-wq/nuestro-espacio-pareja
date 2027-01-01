@@ -12,6 +12,16 @@
   const STORAGE_WHO = "pareja_who_role";
   const STORAGE_MODE = "pareja_night_mode";
   const STORAGE_SEEN_PREFIX = "pareja_seen_v1_";
+  const STORAGE_DRAFTS = "pareja_drafts_v1";
+  const DRAFT_FIELDS = [
+    "p-note", "cw-note", "grat-text",
+    "mem-title", "mem-feel-custom", "mem-story",
+    "tr-raw", "tr-emo", "tr-fact", "tr-need", "tr-ask",
+    "buzon-input",
+    "ag-title", "ag-plana", "ag-planb", "ag-off", "ag-slip", "ag-rev",
+    "mt-ga", "mt-gb", "mt-well", "mt-topic", "mt-exp", "mt-plan",
+    "tr-rule-text", "tr-chk-emo", "tr-chk-10"
+  ];
 
   const OXYTOCIN_RITUALS = [
     { val: "Abrazo de 20 s", icon: "heart_duo" },
@@ -147,18 +157,70 @@
     return curRole === "B" ? n.a : n.b;
   }
 
-  function showToast(msg) {
+  function showToast(msg, isError) {
     const el = document.getElementById("toast");
     el.textContent = msg;
+    el.classList.toggle("toast-err", !!isError);
     el.classList.remove("hidden");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.add("hidden"), 2500);
+    showToast._t = setTimeout(() => el.classList.add("hidden"), isError ? 5500 : 2500);
   }
 
   function setSync(state, msg) {
     const pill = document.getElementById("sync-pill");
     pill.className = "sync-pill " + (state || "");
     document.getElementById("sync-txt").textContent = msg;
+    if (state === "error" && msg) {
+      showToast("No se pudo guardar (" + msg + "). Tu texto sigue a salvo como borrador.", true);
+    }
+  }
+
+  function readDrafts() {
+    try {
+      const obj = JSON.parse(localStorage.getItem(STORAGE_DRAFTS) || "{}");
+      return (obj && typeof obj === "object") ? obj : {};
+    } catch { return {}; }
+  }
+
+  function writeDrafts(obj) {
+    try { localStorage.setItem(STORAGE_DRAFTS, JSON.stringify(obj)); } catch {}
+  }
+
+  function saveDraftField(id, val) {
+    const drafts = readDrafts();
+    if (val && String(val).trim()) drafts[id] = val;
+    else delete drafts[id];
+    writeDrafts(drafts);
+  }
+
+  function clearDrafts(ids) {
+    if (!ids || !ids.length) return;
+    const drafts = readDrafts();
+    let changed = false;
+    ids.forEach((id) => {
+      if (Object.prototype.hasOwnProperty.call(drafts, id)) {
+        delete drafts[id];
+        changed = true;
+      }
+    });
+    if (changed) writeDrafts(drafts);
+  }
+
+  function initDraftAutosave() {
+    const drafts = readDrafts();
+    let restoredTr = false;
+    DRAFT_FIELDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (drafts[id] && !el.value) {
+        el.value = drafts[id];
+        if (id.startsWith("tr-")) restoredTr = true;
+      }
+      el.addEventListener("input", () => saveDraftField(id, el.value));
+    });
+    if (restoredTr && typeof updateTranslatorPreview === "function") {
+      updateTranslatorPreview();
+    }
   }
 
   function playGentleBell() {
@@ -893,6 +955,35 @@
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
+    });
+  }
+
+  function shrinkDataUrlToLimit(dataUrl, maxChars) {
+    return new Promise((resolve) => {
+      if (!dataUrl || dataUrl.length <= maxChars) { resolve(dataUrl); return; }
+      const img = new Image();
+      img.onerror = () => resolve(dataUrl);
+      img.onload = () => {
+        const attempts = [
+          { maxW: 360, q: 0.48 },
+          { maxW: 280, q: 0.38 },
+          { maxW: 220, q: 0.32 },
+          { maxW: 160, q: 0.28 }
+        ];
+        let out = dataUrl;
+        for (const a of attempts) {
+          const scale = Math.min(1, a.maxW / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          out = canvas.toDataURL("image/jpeg", a.q);
+          if (out.length <= maxChars) break;
+        }
+        resolve(out);
+      };
+      img.src = dataUrl;
     });
   }
 
@@ -1816,6 +1907,7 @@
         try {
           appData = await apiPost({ action: "saveExtra", date: todayKey(), category: "ReglaSeguridad", detail: scope, value: txt });
           document.getElementById("tr-rule-text").value = "";
+          clearDrafts(["tr-rule-text"]);
           setSync("", "Sincronizado");
           showToast("Nuevo acuerdo de seguridad sumado en Drive");
           renderTreguaContent();
@@ -1867,6 +1959,7 @@
           note: document.getElementById("p-note").value.trim()
         });
         document.getElementById("p-note").value = "";
+        clearDrafts(["p-note"]);
         setSync("", "Sincronizado");
         showToast("Pulso de hoy guardado");
         renderAll();
@@ -1892,6 +1985,7 @@
       try {
         appData = await apiPost({ action: "addGratitude", date: todayKey(), from: currentName(), to: partnerName(), kind: gratKind, text: txt });
         document.getElementById("grat-text").value = "";
+        clearDrafts(["grat-text"]);
         setSync("", "Sincronizado");
         showToast("¡Añadido a vuestro muro!");
         renderAll();
@@ -1947,7 +2041,17 @@
         who: currentName(),
         photo: pendingMemPhotoData || ""
       };
-      const valStr = JSON.stringify(payloadObj);
+      let valStr = JSON.stringify(payloadObj);
+      if (valStr.length > 48500 && payloadObj.photo) {
+        const textOverhead = valStr.length - payloadObj.photo.length;
+        const budget = Math.max(4000, 48500 - textOverhead);
+        payloadObj.photo = await shrinkDataUrlToLimit(payloadObj.photo, budget);
+        valStr = JSON.stringify(payloadObj);
+      }
+      if (valStr.length > 49500) {
+        showToast("El texto es demasiado largo para una sola entrada de Google Sheets (límite 50.000 caracteres). Divídelo en dos partes; tu borrador sigue guardado.", true);
+        return;
+      }
       setSync("saving", "Guardando recuerdo...");
       try {
         appData = await apiPost({
@@ -1958,6 +2062,7 @@
           value: valStr
         });
         e.target.reset();
+        clearDrafts(["mem-title", "mem-feel-custom", "mem-story"]);
         document.getElementById("mem-date").value = todayKey();
         selectedMemFeels = [];
         resetMemPhoto();
@@ -1983,6 +2088,7 @@
       try {
         appData = await apiPost({ action: "addBuzon", date: todayKey(), who: currentName(), kind: "Inicio Suave", text: s });
         ["tr-raw", "tr-emo", "tr-fact", "tr-need", "tr-ask"].forEach((id) => { document.getElementById(id).value = ""; });
+        clearDrafts(["tr-raw", "tr-emo", "tr-fact", "tr-need", "tr-ask"]);
         updateTranslatorPreview();
         setSync("", "Sincronizado");
         showToast("Aparcado en vuestro Buzón con Inicio Suave");
@@ -2006,6 +2112,7 @@
       try {
         appData = await apiPost({ action: "addBuzon", date: todayKey(), who: currentName(), kind: "Buzón", text: txt });
         document.getElementById("buzon-input").value = "";
+        clearDrafts(["buzon-input"]);
         setSync("", "Sincronizado");
         showToast("Tema aparcado para hablarlo en calma");
         renderAll();
@@ -2028,6 +2135,7 @@
           reviewDate: document.getElementById("ag-rev").value.trim()
         });
         e.target.reset();
+        clearDrafts(["ag-title", "ag-plana", "ag-planb", "ag-off", "ag-slip", "ag-rev"]);
         setSync("", "Sincronizado");
         showToast("Acuerdo añadido al Libro");
         renderAll();
@@ -2111,6 +2219,7 @@
           plan: document.getElementById("mt-plan").value.trim()
         });
         e.target.reset();
+        clearDrafts(["mt-ga", "mt-gb", "mt-well", "mt-topic", "mt-exp", "mt-plan"]);
         setSync("", "Sincronizado");
         showToast("Reunión «Estado de Nosotros» guardada");
         renderAll();
@@ -2153,6 +2262,7 @@
     whoClass,
     switchTab,
     showToast,
+    clearDrafts,
     saveExtra: async (category, detail, value, toastMsg) => {
       setSync("saving", "Guardando...");
       try {
@@ -2160,8 +2270,10 @@
         setSync("", "Sincronizado");
         if (toastMsg) showToast(toastMsg);
         renderAll();
+        return true;
       } catch (err) {
         setSync("error", err.message);
+        return false;
       }
     }
   };
@@ -2172,6 +2284,7 @@
     applyNightMode(localStorage.getItem(STORAGE_MODE) || "day");
     wireEvents();
     if (window.CoupleWheel) window.CoupleWheel.init();
+    initDraftAutosave();
 
     const params = new URLSearchParams(window.location.search);
     const apiParam = (params.get("api") || "").trim();
